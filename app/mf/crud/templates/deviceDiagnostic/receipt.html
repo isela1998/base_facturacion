@@ -1,0 +1,164 @@
+{% load static %} {% load humanize %}
+<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>Recibo</title>
+<style>
+    span {
+        font-size: 12px;
+    }
+
+    .img-invoice {
+        width: 120px;
+    }
+
+    @page {
+        size: letter landscape;
+        margin: 1cm;
+    }
+
+    #invoice thead tr th {
+        text-align: left;
+        border-bottom: 1px solid black;
+        border-top: 1px solid black;
+        padding-top: 4px;
+    }
+
+    #invoice thead tr {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    #invoice tbody tr {
+        padding: 0;
+    }
+
+    #details thead tr th {
+        text-align: left;
+        border-top: 1px solid black;
+        padding-top: 4px;
+    }
+
+    #details tbody tr {
+        padding: 0;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .field-group p {
+        overflow-wrap: break-word;
+        word-break: break-word;    
+        display: block; 
+        max-width: 100%;
+    }
+</style>
+
+<body>
+    <table id="tb">
+        <thead>
+            <tr>
+                <th style="width: 20%; text-align: left;"><img src="{{ icon }}" class="img-invoice"></th>
+                <th style="width: 30%; text-align: left;">
+                    <div>
+                        <span style="font-size: 12px;">{{ comp.name|upper }}</span><br>
+                        <span style="font-size: 12px; font-weight: 300;"><b>R.I.F.:</b> {{ comp.nit }}</span><br>
+                        {% comment %} <span style="font-size: 12px; font-weight: 300;"><b>Domicilio Fiscal</b>:
+                            {{ comp.address }}</span><br> {% endcomment %}
+                        {% comment %} <span style="font-size: 12px; font-weight: 300;">{{ comp.services }}</span><br><br> {% endcomment %}
+                        <span style="font-size: 12px; font-weight: 600;"><b>Teléfono:</b> </span>
+                        <span style="font-size: 12px; font-weight: 300;"> {{ comp.phone }} </span><br>
+                        <span style="font-size: 12px; font-weight: 600;"> Correo: </span>
+                        <span style="font-size: 12px; font-weight: 300;">
+                            {{ comp.email }}</span><br>
+                    </div>
+                </th>
+            </tr>
+        </thead>
+    </table><br>
+
+    <div class="ticket-container">
+        <!-- Encabezado -->
+        <div class="header">
+            <div>
+                <div style="font-size: 14px; color: #666;">Ficha de Diagnóstico de Equipo</div>
+            </div>
+        </div>
+
+        <!-- Información General -->
+        <div>
+            <span>Fecha: {{ data.0.datejoined }}</span><br>
+            <span>Cliente: {{ data.0.client.names|title }}</span><br>
+            <span>Tipo de Dispositivo: {{ data.0.device.name|title }} - {{ data.0.brand }} - {{ data.0.model }}</span>
+        </div><br><br>
+
+        <!-- Estado Físico y Componentes -->
+        <table style="width: 100%; border-collapse: collapse; border: none;">
+        <tr>
+        <td style="width: 40%; vertical-align: top; padding-right: 10px;">
+            <div class="box-section">
+                <div style="font-size: 14px; color: #666;">Estado Fisico y Componentes</div>
+                <div class="section-grid" style="margin-top: 0;">
+                    <div class="field-group col-span-1">
+                        <span>¿Enciende?: {% if data.0.turn_on == '0' %} No {% else %} Sí {% endif %}</span>
+                    </div>
+                    {% if data.0.device.name != 'IMPRESORA' %}
+                    <div class="field-group col-span-1">
+                        <span>¿Inicia S.O.?: {% if data.0.working_os == '0' %} No {% else %} Sí {% endif %}</span>
+                    </div>
+                    <div class="field-group col-span-1">
+                        <span>¿Da vídeo?: {% if data.0.display == '0' %} No {% else %} Sí {% endif %}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="field-group col-span-1">
+                        <span>¿Tiene cargardor?: {% if data.0.charger == '0' %} No {% else %} Sí {% endif %}</span>
+                    </div>
+
+                    {% if data.0.device.name != 'IMPRESORA' %}
+                    <div class="field-group col-span-1">
+                        <span>Descripción de memorias RAM: {% if data.0.ram %} {{ data.0.ram }} {% else %} N/A {% endif %}</span>
+                    </div>
+                    <div class="field-group col-span-1">
+                        <span>Descripción del disco/SSD: {% if data.0.disk %} {{ data.0.disk }} {% else %} N/A {% endif %}</span>
+                    </div>
+                    <div class="field-group col-span-2">
+                        <span>Descripción de la fuente: {% if data.0.power_supply %} {{ data.0.power_supply }} {% else %} N/A {% endif %}</span>
+                    </div>
+                    {% endif %}
+                    <br><br> 
+                    <div class="field-group col-span-2">
+                        <span>Comentarios del cliente: </span><br>
+                        <p style="border: 1px solid #bfbfbf; padding: 5px; background-color: #f5f5f5;">
+                            {% if data.0.comments %} {{ data.0.comments|capfirst }} {% else %} N/A {% endif %}
+                        </p>
+                    </div>
+                    <div class="field-group col-span-2">
+                        <span>Observaciones internas:</span><br>
+                        <p style="border: 1px solid #bfbfbf; padding: 5px; background-color: #f5f5f5;">
+                            {% if data.0.internal_observations %} {{ data.0.internal_observations|capfirst }} {% else %} N/A {% endif %}
+                        </p>
+                    </div><br><br>
+                    <div class="field-group col-span-2">
+                        <span>Firma del cliente: </span>
+                        <p>______________________</p>
+                    </div>
+                </div>
+            </div>
+        </td>
+       
+
+        {% comment %} <!-- Columna Derecha -->
+        <td style="width: 50%; vertical-align: top; padding-left: 10px;">
+            <div class="box-section">
+                <div class="section-grid" style="margin-top: 0;">
+                    
+                </div>
+            </div>
+        </td> {% endcomment %}
+        </tr>
+        </table>
+    </div>
+</body>
+</html>
