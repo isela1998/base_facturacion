@@ -15,7 +15,6 @@ class DeviceTypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateVi
     template_name = 'deviceType/list.html'
     permission_required = 'view_devicetype'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

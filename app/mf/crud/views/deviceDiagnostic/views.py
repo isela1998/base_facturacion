@@ -29,7 +29,6 @@ class DeviceDiagnosticListView(LoginRequiredMixin, ListView):
     template_name = 'deviceDiagnostic/list.html'
     permission_required = 'view_devicediagnostic'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
