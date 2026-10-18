@@ -1,4 +1,4 @@
-{% load static %}
+{% load static %}{% load workshop_extras %}
 <!DOCTYPE html>
 <html>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -44,20 +44,20 @@
             <td style="width: 49%; vertical-align: top;">
                 <div class="box">
                     <div class="box-title">CLIENTE</div>
-                    <b>{{ equipment.customer.names|upper }}</b><br>
-                    {{ equipment.customer.identity }}-{{ equipment.customer.ci }}<br>
-                    Teléfono: {{ equipment.customer.contact }}<br>
-                    <span class="muted">{{ equipment.customer.address }}</span>
+                    <b>{{ equipment.customer.names|upper|softwrap:20 }}</b><br>
+                    {{ equipment.customer.identity }}-{{ equipment.customer.ci|softwrap:20 }}<br>
+                    Teléfono: {{ equipment.customer.contact|softwrap:20 }}<br>
+                    <span class="muted">{{ equipment.customer.address|softwrap:20 }}</span>
                 </div>
             </td>
             <td style="width: 2%;"></td>
             <td style="width: 49%; vertical-align: top;">
                 <div class="box">
                     <div class="box-title">EQUIPO</div>
-                    <b>{{ equipment.equipment_type }}</b><br>
-                    Marca: {{ equipment.brand }}<br>
-                    Modelo: {{ equipment.model }}<br>
-                    {% if equipment.features %}<span class="muted">{{ equipment.features|linebreaksbr }}</span>{% endif %}
+                    <b>{{ equipment.equipment_type|softwrap:20 }}</b><br>
+                    Marca: {{ equipment.brand|softwrap:20 }}<br>
+                    Modelo: {{ equipment.model|softwrap:20 }}<br>
+                    {% if equipment.features %}<span class="muted">{{ equipment.features|softwrap:20|linebreaksbr }}</span>{% endif %}
                 </div>
             </td>
         </tr>
@@ -65,12 +65,12 @@
     <br>
     <div class="box">
         <div class="box-title">FALLA REPORTADA POR EL CLIENTE</div>
-        {{ equipment.reported_fault|linebreaksbr }}
+        {{ equipment.reported_fault|softwrap:55|linebreaksbr }}
     </div>
     <br>
     <div class="box">
         <div class="box-title">ACCESORIOS CON LOS QUE INGRESA</div>
-        {% if equipment.accessories %}{{ equipment.accessories|linebreaksbr }}{% else %}<span class="muted">Ninguno</span>{% endif %}
+        {% if equipment.accessories %}{{ equipment.accessories|softwrap:55|linebreaksbr }}{% else %}<span class="muted">Ninguno</span>{% endif %}
     </div>
     <br>
     <table>
@@ -80,7 +80,7 @@
                     <thead><tr><th colspan="2">COMPONENTES</th></tr></thead>
                     <tbody>
                         {% for c in components %}
-                        <tr><td>{{ c.item_description }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
+                        <tr><td>{{ c.item_description|softwrap:22 }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
                         {% empty %}
                         <tr><td colspan="2" class="muted">Sin componentes revisados.</td></tr>
                         {% endfor %}
@@ -93,7 +93,7 @@
                     <thead><tr><th colspan="2">CONDICIONES DE INGRESO</th></tr></thead>
                     <tbody>
                         {% for c in conditions %}
-                        <tr><td>{{ c.item_description }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
+                        <tr><td>{{ c.item_description|softwrap:22 }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
                         {% empty %}
                         <tr><td colspan="2" class="muted">Sin condiciones registradas.</td></tr>
                         {% endfor %}
@@ -107,7 +107,7 @@
         <tr>
             <td style="width: 40%;"><div class="sign">Firma del cliente</div></td>
             <td style="width: 20%;"></td>
-            <td style="width: 40%;"><div class="sign">Recibido por: {{ equipment.user.get_full_name|default:equipment.user.username }}</div></td>
+            <td style="width: 40%;"><div class="sign">Recibido por: {{ equipment.user.get_full_name|default:equipment.user.username|softwrap:25 }}</div></td>
         </tr>
     </table>
 </body>
