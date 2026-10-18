@@ -33,6 +33,7 @@ function getData() {
     ordering: false,
     searching: true,
     paging: true,
+    pageLength: 25,
     info: false,
     pagingType: 'simple_numbers',
     responsive: true,
@@ -97,7 +98,7 @@ $(function () {
     $('#catalogForm')[0].reset();
     $('#catalogForm input[name="action"]').val('add');
     $('#catalogForm input[name="id"]').val(0);
-    modalTitle.find('span').text('Nuevo ' + catalogCfg.noun);
+    modalTitle.find('span').text(catalogCfg.new_label);
     modalTitle.find('#i_modal_title').removeClass().addClass('fas text-primary fa-plus');
     $('#btn_submit').html('<i class="fas fa-save"></i> Guardar');
     $('#modalCatalog').modal('show');

@@ -9,6 +9,19 @@ CHECK_KIND_CHOICES = [
 ]
 
 
+# Resultado con el que se entrega un equipo (solo aplica al estado final «Entregado»)
+RESULT_REPAIRED = 'REPAIRED'
+RESULT_BUDGET_REJECTED = 'BUDGET_REJECTED'
+RESULT_NOT_REPAIRABLE = 'NOT_REPAIRABLE'
+RESULT_NO_DIAGNOSIS = 'NO_DIAGNOSIS'
+DELIVERY_RESULT_CHOICES = [
+    (RESULT_REPAIRED, 'Reparado'),
+    (RESULT_BUDGET_REJECTED, 'Presupuesto no aceptado'),
+    (RESULT_NOT_REPAIRABLE, 'No se pudo reparar'),
+    (RESULT_NO_DIAGNOSIS, 'Retirado sin diagnóstico'),
+]
+
+
 class CheckItem(models.Model):
     """Elemento que se revisa al recibir un equipo: un componente (RAM, disco...)
     o una condición de ingreso (¿enciende?, ¿da video?...)."""
@@ -102,3 +115,37 @@ class Technician(models.Model):
         verbose_name = 'Técnico'
         verbose_name_plural = 'Técnicos'
         ordering = ['name']
+
+
+class EquipmentStatusTransition(models.Model):
+    """Regla editable: desde qué estado se puede pasar a cuál. Cuando el destino es
+    el estado final «Entregado», la regla indica con qué resultado."""
+    from_status = models.ForeignKey(
+        EquipmentStatus, on_delete=models.PROTECT, related_name='transitions_out', verbose_name='Estado actual')
+    to_status = models.ForeignKey(
+        EquipmentStatus, on_delete=models.PROTECT, related_name='transitions_in', verbose_name='Puede pasar a')
+    delivery_result = models.CharField(
+        max_length=20, blank=True, default='', choices=DELIVERY_RESULT_CHOICES, verbose_name='Resultado de la entrega')
+    status = models.BooleanField(default=True, verbose_name='Activa')
+
+    def __str__(self):
+        result = ' ({})'.format(self.get_delivery_result_display()) if self.delivery_result else ''
+        return '{} → {}{}'.format(self.from_status, self.to_status, result)
+
+    def toJSON(self):
+        return {
+            'id': self.id,
+            'from_status': self.from_status_id,
+            'to_status': self.to_status_id,
+            'from_description': self.from_status.description,
+            'to_description': self.to_status.description,
+            'delivery_result': self.delivery_result,
+            'result_display': self.get_delivery_result_display() if self.delivery_result else '',
+            'status': self.status,
+        }
+
+    class Meta:
+        verbose_name = 'Regla de transición'
+        verbose_name_plural = 'Reglas de transición'
+        ordering = ['from_status_id', 'id']
+        unique_together = [('from_status', 'to_status', 'delivery_result')]
