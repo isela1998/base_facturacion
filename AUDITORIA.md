@@ -50,8 +50,8 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | SEG-01 | Aplicado | **NO APLICA** (=) | `SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView)` ya tenía el orden correcto en este repo. |
 | SEG-02 | Aplicado | **APLICADO** (P) | Usuarios solo para superusuario; `edit` no cambia la clave si viene vacía; menú oculto. |
 | SEG-03 | Aplicado (alcance corregido) | **APLICADO** (P) | `require_perm` en anular venta, caja, cliente, abonos, cuentas por pagar y presupuestos. **Revisar permisos de grupos** (ver §5). |
-| SEG-04 | Aplicado | **PENDIENTE (distinto)** | Depende del despliegue; ver BF-06. |
-| SEG-05 | Aplicado | **PENDIENTE (distinto)** | `SECURE_SSL_REDIRECT`/cookies seguras romperían el acceso por `http://192.168.1.153`; ver BF-06. |
+| SEG-04 | Aplicado | **DESCARTADO** | No se porta: el despliegue es distinto (PC local). Ver BF-06 (descartado). |
+| SEG-05 | Aplicado | **DESCARTADO** | No se porta: `SECURE_SSL_REDIRECT`/cookies seguras romperían el acceso por `http://192.168.1.153`. Ver BF-06 (descartado). |
 | SEG-06 | Aplicado | **APLICADO** (P+) | Token CSRF global en `home.html`; sin `csrf_exempt`. |
 | SEG-07 | Descartado | **DESCARTADO** | Sin límite de intentos ni validación de contraseñas. |
 | SEG-08 | Aplicado | **APLICADO** (P) | Escape de HTML en los JS de todos los módulos. |
@@ -73,7 +73,7 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | REN-03 | Aplicado | **NO APLICA** | Es configuración de `gunicorn`/`Procfile` (Heroku). Aquí corre `waitress`, que ya usa 4 hilos por defecto. Los dos `Procfile` quedan sin uso (BF-06). |
 | REN-04 | Aplicado | **APLICADO** (P) | Rechaza ventas/abonos/caja con tasa 0 o inexistente. |
 
-Resumen: **26 aplicados** (5 de ellos parciales: VI-10, BP-01, BP-03, BP-06, REN-01), **8 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **1 pospuesto** (BP-07), **2 no aplican** (SEG-01, REN-03) y **3 distintos al otro proyecto → wizard** (SEG-04, SEG-05, AUT-03). (SEG-04, SEG-05 y AUT-03 se retoman en BF-06 y BF-07.)
+Resumen: **26 aplicados** (5 de ellos parciales: VI-10, BP-01, BP-03, BP-06, REN-01), **10 descartados** (VI-03, VI-06, VI-09, SEG-04, SEG-05, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **1 pospuesto** (BP-07), **2 no aplican** (SEG-01, REN-03) y **1 distinto al otro proyecto → wizard** (AUT-03, ver BF-07).
 
 ---
 
@@ -122,7 +122,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** S
 
 ### BF-06 · Despliegue en PC local: configuración insegura por defecto y archivos de Heroku sin uso
-- **Categoría:** Seguridad / Configuración · **Severidad:** Alta · **Estado:** PENDIENTE (decisión necesaria)
+- **Categoría:** Seguridad / Configuración · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** `app/config/settings.py` (`SECRET_KEY` por defecto, `DEBUG=True` por defecto, `ALLOWED_HOSTS=["*"]`, credenciales `master/master`), `app/config/settings_production.py`, `app/IniciarSistema.vbs`, `Procfile` y `app/Procfile`
 - **Qué pasa:** la `SECRET_KEY` está en el repositorio (y en su historial); `DEBUG=True` por defecto expone trazas y rutas a cualquiera de la red; cualquier equipo de la LAN puede entrar; la base de datos usa una clave débil. En `jeantren` se corrigió con variables de entorno de Heroku, pero aquí **no se puede copiar**: `SECURE_SSL_REDIRECT` y las cookies `Secure` dejarían el sistema inaccesible por `http://192.168.1.153:8000`, y `DEBUG=False` deja de servir `/media/` (el logo).
 - **Solución propuesta (a decidir):** `SECRET_KEY` y clave de BD desde un archivo `.env` (no versionado); `DEBUG=False` con el logo servido como estático; `ALLOWED_HOSTS` = IP/nombre de la PC; **sin** redirección HTTPS ni cookies seguras salvo que se ponga HTTPS en la LAN; retirar o documentar los `Procfile`; `IniciarSistema.vbs` con la ruta/IP como configuración.
@@ -167,7 +167,8 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | BF-08 | APLICADO (opción A) | 2026-10-18 | Se borró la copia de `CreditReportPdfView` en `cashMovement/views.py`; `reportCredits` usa ahora la de `credit/views.py` (con `Credit` importado). La plantilla duplicada `cashMovement/reportCredit.html` queda sin uso y no se tocó. Sin migración. Sin tests. El mismo problema existe en `jeantren` y no se tocó allá. Prueba manual sugerida: generar el reporte de créditos de un rango con créditos y confirmar que lista clientes y total. |
 | BF-02, BF-03, BF-04, BF-05 | DESCARTADO (módulo eliminado) | 2026-10-18 | Decisión del usuario: se elimina todo el módulo de dispositivos para rehacerlo desde cero, así que estos hallazgos ya no aplican. Al rehacerlo, tener en cuenta lo que describían (permisos por acción, logs y mensajes de error, escape de HTML, defaults de fecha dinámicos y `__str__` que devuelvan texto). |
 | Módulo de dispositivos | ELIMINADO | 2026-10-18 | Borrados: vistas `deviceType`/`deviceDiagnostic`, plantillas y JS (`deviceType`, `deviceDiagnostic`), los 3 formularios, los 3 modelos (`DeviceType`, `DeviceDiagnostic`, `DeviceComments`) y las constantes `OPTION_CHOICES`/`OPTION_MOOD`, las rutas (`device_list`, `diagnostic_list`, `diagnostic_pdf`) y los 2 enlaces del menú. Nueva migración **0337_delete_device_models** (las migraciones 0329-0332 se conservan: son historial). **Al ejecutar `migrate` se borran las tablas y sus datos.** Sin tests. |
-| BF-06, BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-06 | DESCARTADO | 2026-10-18 | Decisión del usuario. Riesgos aceptados: `SECRET_KEY` en el código y en el historial de git, `DEBUG=True` por defecto (trazas visibles en la red local), `ALLOWED_HOSTS=["*"]` y clave de base de datos `master/master`. Tampoco se portan SEG-04/SEG-05 de `jeantren`. |
+| BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
 
 ---
 
