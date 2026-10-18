@@ -35,12 +35,11 @@ function getData() {
       { data: 'ci' },
       { data: 'address', render: $.fn.dataTable.render.text() },
       { data: 'contact', render: $.fn.dataTable.render.text() },
-      { data: 'email', render: $.fn.dataTable.render.text() },
       { data: 'contact' },
     ],
     columnDefs: [
       {
-        targets: [-5],
+        targets: [-4],
         orderable: true,
         render: function (data, type, row) {
           let client = escapeHtml(row.identity) + '-' + escapeHtml(data);
@@ -103,7 +102,6 @@ $(function () {
       $('input[name="ci"]').val(data.ci);
       $('input[name="address"]').val(data.address);
       $('input[name="contact"]').val(data.contact);
-      $('input[name="email"]').val(data.email);
       $('#modalClient').modal('show');
     })
     .on('click', 'a[rel="delete"]', function () {

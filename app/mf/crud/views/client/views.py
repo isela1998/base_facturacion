@@ -46,7 +46,6 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                         cli.ci = request.POST['ci']
                         cli.address = request.POST['address']
                         cli.contact = request.POST['contact']
-                        cli.email = request.POST['email']
                         cli.save()
             elif action == 'edit':
                 perms = ['change_client',]
@@ -62,7 +61,6 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                         client.ci = request.POST['ci']
                         client.address = request.POST['address']
                         client.contact = request.POST['contact']
-                        client.email = request.POST['email']
                         client.save()
             elif action == 'delete':
                 perms = ['delete_client',]

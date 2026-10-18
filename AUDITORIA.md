@@ -82,7 +82,7 @@ Resumen: **26 aplicados** (6 de ellos parciales: VI-10, SEG-08, BP-01, BP-03, BP
 Ordenados por prioridad. Todos `PENDIENTE`.
 
 ### BF-01 · Crear o editar un cliente probablemente falla: el campo `email` ya no existe en el modelo
-- **Categoría:** Clientes / Modelo de datos · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Clientes / Modelo de datos · **Severidad:** Alta · **Estado:** APLICADO (opción A, pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/client/views.py:49,65`; `app/static/client/js/list.js:38,106`; `app/mf/crud/templates/client/list.html:73-74`; migraciones `0327_auto_20260513_1624.py` (agrega `Client.email`) y `0328_auto_20260518_0015.py` (lo quita).
 - **Qué pasa:** el modelo `Client` no tiene `email` (no hay campo, ni en `ClientForm`), pero la vista hace `request.POST['email']` al crear y editar, y la plantilla/JS lo siguen usando. Como el formulario no genera ese `input`, el `POST` no trae `email` y la vista lanza `MultiValueDictKeyError` → el usuario ve un error y el cliente no se guarda. Aunque llegara, `cli.email = ...` no se guarda en ninguna columna. La tabla de clientes también tiene una columna `email` vacía.
 - **Ejemplo:** en Clientes → Nuevo cliente → Guardar: "campo obligatorio faltante: email". (Hay que **confirmarlo en la app**; la pantalla de ventas crea clientes por otra ruta que no usa `email` y sí funciona.)
@@ -163,7 +163,8 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | REN-01, REN-02, REN-04 | APLICADO (portado) | 2026-10-08 | |
 | SEG-01, REN-03 | NO APLICA | 2026-10-08 | Ya estaba correcto / es de Heroku. |
 | SEG-04, SEG-05, AUT-03 | PENDIENTE (distinto) | 2026-10-08 | Dependen del despliegue; ver BF-06 y BF-07. |
-| BF-01 … BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-01 | APLICADO (opción A) | 2026-10-18 | Se quitó `email` de la vista de clientes (crear/editar), de la plantilla (encabezado "Correo" y campo del modal) y de `client/list.js` (columna, carga del modal y `targets` de CI/RIF de `[-5]` a `[-4]`). Anchos: Nombres 25 %, Domicilio 45 %. Sin migración. Sin tests. Prueba manual sugerida: en Clientes crear, editar y borrar un cliente y revisar que la tabla no se desalinee. |
+| BF-02 … BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
 
 ---
 
