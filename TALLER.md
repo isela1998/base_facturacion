@@ -48,7 +48,7 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | 1. Base | **E1** Catálogos | App `workshop`; tipos de equipo, elementos de revisión, técnicos, estados; datos iniciales; pantallas y menú | **Fusionada** (PR #2) |
 | | **E2** Reglas de transición | Tabla editable y su pantalla | **En prueba** |
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
-| | **E4** Comprobante de recepción | PDF | Pendiente |
+| | **E4** Comprobante de recepción | PDF | **En prueba** |
 | | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | Pendiente |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | Pendiente |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
@@ -88,3 +88,10 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - **Sin duplicados:** cada pantalla genera un token; si el navegador reenvía la misma petición (doble clic, red lenta) se devuelve el ingreso ya guardado.
 - **Ficha básica** del equipo (`/taller/equipos/<id>/`): cliente, equipo, falla, accesorios, observaciones, revisión e historial. Todo se muestra escapado. El comprobante en PDF llega en la E4.
 - No modifica `Client` ni ninguna pantalla existente (usa el formulario de cliente tal cual).
+
+## E4 — Comprobante de recepción (PDF)
+- Ruta `/taller/equipos/<id>/comprobante/` (PDF, tamaño carta). Sin cambios en la base de datos: no hay migración.
+- Contenido: logo y datos de la empresa, «Comprobante de recepción de equipo N° <id>», fecha de ingreso, estado, cliente, equipo, falla reportada, accesorios, componentes con su estado, condiciones de ingreso y líneas de firma (cliente / recibido por). **No imprime las observaciones internas.**
+- Botones: al registrar un equipo la ficha muestra un aviso verde con **«Imprimir comprobante de recepción»**; la ficha normal tiene el botón «Comprobante de recepción».
+- El logo se lee del disco (`media/img/logo/logo.png`), no por HTTP; si el archivo no existe, el PDF se genera igual sin logo. Si falla la generación, se vuelve a la ficha con un aviso (nunca una pantalla en blanco).
+- Nota técnica: el `resolve_pdf_uri` compartido no sabe resolver rutas `/media/...`; este PDF usa su propio resolvedor, limitado a `MEDIA_ROOT`. No se modificó la función compartida.
