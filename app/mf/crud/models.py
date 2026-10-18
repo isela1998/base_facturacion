@@ -37,22 +37,6 @@ TIPO_CHOICES = [
     ('EGRESO', 'EGRESO (Salida)'),
 ]
 
-OPTION_CHOICES = [
-    ('1', 'SI'),
-    ('0', 'NO'),
-]
-
-OPTION_MOOD = [
-    ('0', 'INGRESADO'),
-    ('1', 'DIAGNÓSTICO'),
-    ('2', 'PRESUPUESTO'),
-    ('3', 'PRESUPUESTO RECHAZADO'),
-    ('4', 'PENDIENTE POR REPARAR'),
-    ('5', 'EN ESPERA DE REPUESTO'),
-    ('6', 'LISTO PARA ENTREGAR'),
-    ('7', 'ENTREGADO AL CLIENTE'),
-]
-
 class Permisology(models.Model):
     name = models.CharField(max_length=255, verbose_name='Permiso')
     description = models.CharField(max_length=255, verbose_name='Descripción')
@@ -494,71 +478,3 @@ class CashMovement(models.Model):
         verbose_name = 'Movimiento de Caja'
         verbose_name_plural = 'Movimientos de Caja'
         ordering = ['id']
-        
-class DeviceType(models.Model):
-    name = models.CharField(max_length=150, verbose_name='Tipo de dispositivo', unique=True)
-    status = models.IntegerField(default=1, verbose_name='Estado')
-
-    def __str__(self):
-        return self.name
-
-    def toJSON(self):
-        item = model_to_dict(self)
-        return item
-
-    class Meta:
-        verbose_name = 'Tipo de dispositivo'
-        verbose_name_plural = 'Tipos de dispositivos'
-        ordering = ['id']
-
-class DeviceDiagnostic(models.Model):
-    datejoined = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    client = models.ForeignKey(Client, on_delete=models.PROTECT, verbose_name="Cliente")
-    device = models.ForeignKey(DeviceType, on_delete=models.PROTECT, verbose_name="Dispositivo")
-    brand = models.CharField(max_length=100, verbose_name="Marca")
-    model = models.CharField(max_length=100, verbose_name="Modelo")
-    comments = models.TextField(max_length=250, verbose_name="Comentarios del cliente")
-    turn_on = models.CharField(max_length=2, choices=OPTION_CHOICES, default='0', verbose_name="¿Enciende?")
-    working_os = models.CharField(max_length=2, choices=OPTION_CHOICES, default='0', verbose_name="¿Inicia S.O?")
-    display = models.CharField(max_length=2, choices=OPTION_CHOICES, default='0', verbose_name="¿Da vídeo?")
-    ram = models.CharField(max_length=200, verbose_name="Descripción de memorias RAM")
-    disk = models.CharField(max_length=200, verbose_name="Descripción del disco/SSD")
-    power_supply = models.CharField(max_length=200, verbose_name="Descripción de la fuente")
-    charger = models.CharField(max_length=2, choices=OPTION_CHOICES, default='0', verbose_name="¿Tiene cargardor?")
-    status = models.CharField(max_length=255, choices=OPTION_MOOD, default='0', verbose_name="Estado del dispositivo")
-    observation = models.TextField(max_length=250, verbose_name="Observaciones internas")
-    
-    def __str__(self):
-        return self.datejoined
-
-    def toJSON(self):
-        item = model_to_dict(self)
-        item['client'] = self.client.toJSON()
-        item['device'] = self.device.toJSON()
-        return item
-
-    class Meta:
-        verbose_name = 'Diagnóstico de dispositivo'
-        verbose_name_plural = 'Diagnósticos de dispositivos'
-        ordering = ['id']
-
-
-class DeviceComments(models.Model):
-    deviceDiagnostic = models.ForeignKey(DeviceDiagnostic, on_delete=models.CASCADE)
-    datejoined = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha y Hora")
-    observation = models.TextField(max_length=250, verbose_name="Observaciones")
-    status = models.IntegerField(default=1)
-   
-    def __str__(self):
-        return self.deviceDiagnostic
-
-    def toJSON(self):
-        item = model_to_dict(self)
-        item['deviceDiagnostic'] = self.deviceDiagnostic.toJSON()
-        return item
-
-    class Meta:
-        verbose_name = 'Observaciones del dispositivo'
-        ordering = ['id']
-

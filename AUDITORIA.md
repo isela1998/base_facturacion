@@ -16,11 +16,11 @@ Misma aplicación base (facturación, inventario, crédito, caja, cuentas por pa
 
 | Tema | jeantren | base_facturacion |
 |---|---|---|
-| Uso | Tienda | Taller técnico (agrega **tipos de dispositivo** y **diagnósticos/recibos**) |
+| Uso | Tienda | Taller técnico (tenía un módulo de **tipos de dispositivo** y **diagnósticos/recibos**, eliminado el 2026-10-18 para rehacerlo desde cero) |
 | Despliegue | Heroku + gunicorn (`Procfile`) | **PC con Windows en red local**: `IniciarSistema.vbs` ejecuta `waitress-serve --host=192.168.1.153 --port=8000` desde `C:\Users\User\Desktop\APPS\base_facturacion\app` |
 | Base de datos | `jeantren` | `adtech` (PostgreSQL local, `master/master` en `settings.py`) |
 | Lista al mayor | Sí | No |
-| Migraciones | hasta 0326 antes de la auditoría | hasta 0332 antes de la auditoría (las de la auditoría se renumeraron 0333-0336) |
+| Migraciones | hasta 0326 antes de la auditoría | hasta 0332 antes de la auditoría (las de la auditoría se renumeraron 0333-0336; la 0337 elimina el módulo de dispositivos) |
 
 Consecuencia: las decisiones de `jeantren` que dependen de Heroku (variables de entorno de Heroku, HTTPS obligatorio, `Procfile`, almacenamiento efímero) **no se pueden portar tal cual** y quedan para el wizard.
 
@@ -38,7 +38,7 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | VI-04 | Aplicado | **APLICADO** (P) | Anulación con `select_for_update`, revalidación de estado y `F()`. |
 | VI-05 | Aplicado | **APLICADO** (P) | `IncreaseProduct` con `F()`+`Decimal`; `delete` solo guarda `code` y `status`. |
 | VI-06 | Descartado | **DESCARTADO** | Sin historial de movimientos de stock. |
-| VI-07 | Aplicado | **APLICADO** (P) | `logger` en las vistas y `LOGGING` al final de `settings.py`. Quedan sin cubrir los módulos de dispositivos (ver BF-03). |
+| VI-07 | Aplicado | **APLICADO** (P) | `logger` en las vistas y `LOGGING` al final de `settings.py`. |
 | VI-08 | Aplicado | **APLICADO** (P) | Numeración de facturas/presupuestos con `pg_advisory_xact_lock`. Sin `unique` (igual que allá). |
 | VI-09 | Descartado | **DESCARTADO** | El servidor sigue confiando en totales/pagos del navegador. |
 | VI-10 | Aplicado parcial | **APLICADO PARCIAL** (P) | Mismo alcance que en `jeantren` (abonos con bloqueo y `Decimal`; sobrepago permitido; `delete` de crédito con `group != 1` intacto). |
@@ -52,16 +52,16 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | SEG-03 | Aplicado (alcance corregido) | **APLICADO** (P) | `require_perm` en anular venta, caja, cliente, abonos, cuentas por pagar y presupuestos. **Revisar permisos de grupos** (ver §5). |
 | SEG-04 | Aplicado | **PENDIENTE (distinto)** | Depende del despliegue; ver BF-06. |
 | SEG-05 | Aplicado | **PENDIENTE (distinto)** | `SECURE_SSL_REDIRECT`/cookies seguras romperían el acceso por `http://192.168.1.153`; ver BF-06. |
-| SEG-06 | Aplicado | **APLICADO** (P+) | Token CSRF global en `home.html`; sin `csrf_exempt` (incluye también las 2 vistas de dispositivos). |
+| SEG-06 | Aplicado | **APLICADO** (P+) | Token CSRF global en `home.html`; sin `csrf_exempt`. |
 | SEG-07 | Descartado | **DESCARTADO** | Sin límite de intentos ni validación de contraseñas. |
-| SEG-08 | Aplicado | **APLICADO PARCIAL** (P) | Escape en los módulos compartidos; **faltan los de dispositivos** (BF-04). |
+| SEG-08 | Aplicado | **APLICADO** (P) | Escape de HTML en los JS de todos los módulos. |
 | SEG-09 | Descartado | **DESCARTADO** | Django 3.1.6 sin actualizar. |
 | SEG-10 | Descartado | **DESCARTADO** | Misma decisión. Matiz: aquí el logo ya usa la URL del propio servidor y el disco es de la PC (persistente), así que el riesgo de pérdida por reinicio no existe; sigue sin validarse tipo/tamaño al subir. |
-| SEG-11 | Aplicado | **APLICADO** (P) | `is_superuser` en vez de `group.id == 1`; `ValidatePermissionMixin` sin `except:` desnudo. Quedan 2 usos de `group.id != 1` en dispositivos (BF-02). |
-| BP-01 | Aplicado parcial | **APLICADO PARCIAL** (P) | `resolve_pdf_uri` en las vistas compartidas. `ReceiptPdfView` (dispositivos) conserva su copia (BF-03). |
-| BP-02 | Aplicado | **APLICADO** (P) | Defaults de fecha dinámicos en 13 campos → migración **0335**. Modelos de dispositivos pendientes (BF-05). |
+| SEG-11 | Aplicado | **APLICADO** (P) | `is_superuser` en vez de `group.id == 1`; `ValidatePermissionMixin` sin `except:` desnudo. |
+| BP-01 | Aplicado parcial | **APLICADO PARCIAL** (P) | `resolve_pdf_uri` en las vistas con PDF (refactor a capa de servicios pospuesto, igual que en `jeantren`). |
+| BP-02 | Aplicado | **APLICADO** (P) | Defaults de fecha dinámicos en 13 campos → migración **0335**. |
 | BP-03 | Aplicado parcial | **APLICADO PARCIAL** (P) | Cuentas por pagar con `Decimal` y bloqueo; `datehour` sigue como texto. |
-| BP-04 | Aplicado | **APLICADO** (P) | `__str__` corregidos (`Client` ya estaba bien). Dispositivos pendientes (BF-05). |
+| BP-04 | Aplicado | **APLICADO** (P) | `__str__` corregidos (`Client` ya estaba bien). |
 | BP-05 | Aplicado | **APLICADO** (P) | PDFs registran el error y avisan; se quitó el `print`/consulta de depuración de caja. El reporte por productos ya inicializaba sus variables en este repo. |
 | BP-06 | Aplicado parcial | **APLICADO PARCIAL** (P) | `.gitignore` ampliado y 1.256 `.pyc` fuera del índice de git. `manage.py` raíz / `app/manage.py` sin tocar. |
 | BP-07 | Pospuesto | **POSPUESTO** | Squash de migraciones cuando haya entorno de pruebas. |
@@ -73,7 +73,7 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | REN-03 | Aplicado | **NO APLICA** | Es configuración de `gunicorn`/`Procfile` (Heroku). Aquí corre `waitress`, que ya usa 4 hilos por defecto. Los dos `Procfile` quedan sin uso (BF-06). |
 | REN-04 | Aplicado | **APLICADO** (P) | Rechaza ventas/abonos/caja con tasa 0 o inexistente. |
 
-Resumen: **26 aplicados** (6 de ellos parciales: VI-10, SEG-08, BP-01, BP-03, BP-06, REN-01), **8 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **1 pospuesto** (BP-07), **2 no aplican** (SEG-01, REN-03) y **3 distintos al otro proyecto → wizard** (SEG-04, SEG-05, AUT-03). (SEG-04, SEG-05 y AUT-03 se retoman en BF-06 y BF-07.)
+Resumen: **26 aplicados** (5 de ellos parciales: VI-10, BP-01, BP-03, BP-06, REN-01), **8 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **1 pospuesto** (BP-07), **2 no aplican** (SEG-01, REN-03) y **3 distintos al otro proyecto → wizard** (SEG-04, SEG-05, AUT-03). (SEG-04, SEG-05 y AUT-03 se retoman en BF-06 y BF-07.)
 
 ---
 
@@ -90,7 +90,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** S
 
 ### BF-02 · Módulos de dispositivos sin control de permisos
-- **Categoría:** Seguridad / Autorización · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Seguridad / Autorización · **Severidad:** Alta · **Estado:** DESCARTADO (módulo eliminado; se rehará desde cero)
 - **Archivos:** `app/mf/crud/views/deviceDiagnostic/views.py:27-30,134-141,165-166`; `app/mf/crud/views/deviceType/views.py:13-16,28-46`
 - **Qué pasa:**
   - `DeviceDiagnosticListView` solo usa `LoginRequiredMixin`; `permission_required = 'view_devicediagnostic'` se declara pero nadie lo comprueba. Cualquier usuario autenticado puede crear diagnósticos, comentar, cambiar estados y borrar comentarios.
@@ -101,24 +101,24 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** S
 
 ### BF-03 · Dispositivos: errores internos al usuario, sin log, PDF que falla en silencio
-- **Categoría:** Manejo de errores / Trazabilidad · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Manejo de errores / Trazabilidad · **Severidad:** Media · **Estado:** DESCARTADO (módulo eliminado; se rehará desde cero)
 - **Archivos:** `deviceDiagnostic/views.py:90-91,148-149,155,206-209,226-228` (`str(e)`, `print(data)`, `except: pass`, `link_callback` copiado); `deviceType/views.py:44-45`
 - **Qué pasa:** igual que VI-07/VI-15/BP-05/BP-01 en el resto del sistema: las excepciones se muestran tal cual, no se registran, el recibo en PDF vuelve a la lista sin avisar si falla, y se imprime el contenido del diagnóstico en la consola. Además `action == 'add'` guarda con un `try` interno que oculta el origen del error.
 - **Solución propuesta:** `logger`/`log_error`/`error_message` en `post`; `resolve_pdf_uri`; avisar si el PDF falla; quitar el `print`.
 - **Esfuerzo:** S
 
 ### BF-04 · Posible XSS almacenado en las pantallas de dispositivos
-- **Categoría:** Seguridad / XSS · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Seguridad / XSS · **Severidad:** Media · **Estado:** DESCARTADO (módulo eliminado; se rehará desde cero)
 - **Archivos:** `app/static/deviceDiagnostic/js/list.js`, `app/static/deviceType/js/list.js` (plantillas de cadena con datos del cliente, marca, modelo, observaciones insertadas como HTML)
 - **Qué pasa:** igual que SEG-08: el texto de un diagnóstico (que escribe un usuario) se inserta sin escapar y se ejecutaría en la sesión de quien abra la lista.
 - **Solución propuesta:** `escapeHtml()` y `render: $.fn.dataTable.render.text()` en esos dos JS (la función ya existe en `static/js/functions.js`).
 - **Esfuerzo:** S
 
 ### BF-05 · Modelos de dispositivos: fechas congeladas y `__str__` rotos
-- **Categoría:** Modelo de datos · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Modelo de datos · **Severidad:** Media · **Estado:** DESCARTADO (módulo eliminado; se rehará desde cero)
 - **Archivos:** `app/mf/crud/models.py` (`DeviceDiagnostic.datejoined`; `DeviceComments.datejoined/datehour`; `__str__` de `DeviceDiagnostic` y `DeviceComments`)
 - **Qué pasa:** `default=date.today().strftime(...)` se evalúa al arrancar el servidor (mismo problema que BP-02): en una PC que se deja encendida varios días, un registro sin fecha explícita tomaría la fecha de arranque. `DeviceDiagnostic.__str__` devuelve una fecha y `DeviceComments.__str__` devuelve un objeto (mismo problema que BP-04): el admin de Django lanza excepción.
-- **Solución propuesta:** `default=date.today` / `today_str` y `__str__` que devuelvan `str`; nueva migración (**0337**, solo estado, sin cambios en la base).
+- **Solución propuesta:** `default=date.today` / `today_str` y `__str__` que devuelvan `str`; nueva migración (solo estado, sin cambios en la base).
 - **Esfuerzo:** S
 
 ### BF-06 · Despliegue en PC local: configuración insegura por defecto y archivos de Heroku sin uso
@@ -131,7 +131,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 ### BF-07 · Sin respaldos verificables en una PC local
 - **Categoría:** Automatización / Continuidad · **Severidad:** Alta · **Estado:** PENDIENTE (decisión necesaria)
 - **Archivos:** ninguno (ausencia)
-- **Qué pasa:** `jeantren` descartó AUT-03 porque Heroku ofrece copias de PostgreSQL. Aquí la base `adtech` vive en un disco de una PC: una falla de disco, un borrado o un virus pierde ventas, inventario y diagnósticos sin posibilidad de recuperarlos. No hay evidencia de `pg_dump` programado ni de copia fuera de la PC.
+- **Qué pasa:** `jeantren` descartó AUT-03 porque Heroku ofrece copias de PostgreSQL. Aquí la base `adtech` vive en un disco de una PC: una falla de disco, un borrado o un virus pierde ventas, inventario sin posibilidad de recuperarlos. No hay evidencia de `pg_dump` programado ni de copia fuera de la PC.
 - **Solución propuesta:** tarea programada de Windows con `pg_dump` diario a otra unidad o a la nube, retener N días, y probar una restauración. No es código de la aplicación.
 - **Esfuerzo:** S–M
 
@@ -165,13 +165,15 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | SEG-04, SEG-05, AUT-03 | PENDIENTE (distinto) | 2026-10-08 | Dependen del despliegue; ver BF-06 y BF-07. |
 | BF-01 | APLICADO (opción A) | 2026-10-18 | Se quitó `email` de la vista de clientes (crear/editar), de la plantilla (encabezado "Correo" y campo del modal) y de `client/list.js` (columna, carga del modal y `targets` de CI/RIF de `[-5]` a `[-4]`). Anchos: Nombres 25 %, Domicilio 45 %. Sin migración. Sin tests. Prueba manual sugerida: en Clientes crear, editar y borrar un cliente y revisar que la tabla no se desalinee. |
 | BF-08 | APLICADO (opción A) | 2026-10-18 | Se borró la copia de `CreditReportPdfView` en `cashMovement/views.py`; `reportCredits` usa ahora la de `credit/views.py` (con `Credit` importado). La plantilla duplicada `cashMovement/reportCredit.html` queda sin uso y no se tocó. Sin migración. Sin tests. El mismo problema existe en `jeantren` y no se tocó allá. Prueba manual sugerida: generar el reporte de créditos de un rango con créditos y confirmar que lista clientes y total. |
-| BF-02, BF-03 … BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-02, BF-03, BF-04, BF-05 | DESCARTADO (módulo eliminado) | 2026-10-18 | Decisión del usuario: se elimina todo el módulo de dispositivos para rehacerlo desde cero, así que estos hallazgos ya no aplican. Al rehacerlo, tener en cuenta lo que describían (permisos por acción, logs y mensajes de error, escape de HTML, defaults de fecha dinámicos y `__str__` que devuelvan texto). |
+| Módulo de dispositivos | ELIMINADO | 2026-10-18 | Borrados: vistas `deviceType`/`deviceDiagnostic`, plantillas y JS (`deviceType`, `deviceDiagnostic`), los 3 formularios, los 3 modelos (`DeviceType`, `DeviceDiagnostic`, `DeviceComments`) y las constantes `OPTION_CHOICES`/`OPTION_MOOD`, las rutas (`device_list`, `diagnostic_list`, `diagnostic_pdf`) y los 2 enlaces del menú. Nueva migración **0337_delete_device_models** (las migraciones 0329-0332 se conservan: son historial). **Al ejecutar `migrate` se borran las tablas y sus datos.** Sin tests. |
+| BF-06, BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
 
 ---
 
 ## 5. Antes de desplegar lo aplicado
 
-1. **Migraciones** en este orden, con el despliegue (las pantallas de ventas fallarán si el código nuevo corre sin ellas): `0333_alter_detsale_quantity`, `0334_sale_cancellation_fields`, `0335_dynamic_date_defaults`, `0336_add_indexes` (esta última, mejor sin ventas activas). Comando: `python manage.py migrate`. Se escribieron a mano; si `makemigrations --check` detecta diferencias, avisar. Hacer **respaldo de la base `adtech` antes** (ver BF-07).
+1. **Migraciones** en este orden, con el despliegue (las pantallas de ventas fallarán si el código nuevo corre sin ellas): `0333_alter_detsale_quantity`, `0334_sale_cancellation_fields`, `0335_dynamic_date_defaults`, `0336_add_indexes` (mejor sin ventas activas) y `0337_delete_device_models` (**borra las tablas del módulo de dispositivos y todos sus datos: diagnósticos, observaciones y tipos**; exportar antes lo que se quiera conservar). Comando: `python manage.py migrate`. Se escribieron a mano; si `makemigrations --check` detecta diferencias, avisar. Hacer **respaldo de la base `adtech` antes** (ver BF-07).
 2. **Permisos de grupos** en `/interno/` → Grupos (SEG-03): el grupo de vendedores necesita `add_sale`, `change_sale` (anular), `add_cashmovement`, `add_client`, `change_credit`, `add_debt`, `change_debt`, `delete_debt`, `delete_budget`, según lo que deba hacer.
 3. **Reiniciar** el servicio (`IniciarSistema.vbs`) para cargar el código nuevo.
 
@@ -179,5 +181,5 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Ventas:** contado y crédito (stock descontado, factura consecutiva), anulación con motivo (stock devuelto una sola vez), stock insuficiente, sin tasa del dólar.
 - **Inventario:** cambiar la tasa con ventas en curso (stock intacto), editar un producto solo cambiando precio, entrada de mercancía, intentar stock negativo.
 - **Crédito y cuentas por pagar:** abono, eliminar abono (una sola vez), "marcar todo como pagado".
-- **Seguridad:** `/panel/ventas/registrar/` sin sesión → login; usuario de ventas sin menú "Usuarios"; **una acción de escritura en cada pantalla, incluidas Tipos de dispositivo y Diagnósticos** (CSRF, SEG-06).
-- **PDFs y reportes:** factura, reporte de ventas, por productos, inventario, créditos (ver BF-08), cuentas por pagar, recibo de diagnóstico.
+- **Seguridad:** `/panel/ventas/registrar/` sin sesión → login; usuario de ventas sin menú "Usuarios"; **una acción de escritura en cada pantalla** (CSRF, SEG-06).
+- **PDFs y reportes:** factura, reporte de ventas, por productos, inventario, créditos (ver BF-08), cuentas por pagar.
