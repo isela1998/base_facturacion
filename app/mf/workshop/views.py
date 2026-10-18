@@ -6,9 +6,10 @@ from django.urls import reverse_lazy
 from django.views.generic import TemplateView
 
 from mf.crud.functions import UserError, error_message, log_error
-from mf.workshop.forms import CheckItemForm, EquipmentStatusForm, EquipmentTypeForm, TechnicianForm
+from mf.workshop.forms import (
+    CheckItemForm, EquipmentStatusForm, EquipmentStatusTransitionForm, EquipmentTypeForm, TechnicianForm)
 from mf.workshop.mixins import WorkshopAccessMixin, WorkshopContextMixin
-from mf.workshop.models import CheckItem, EquipmentStatus, EquipmentType, Technician
+from mf.workshop.models import CheckItem, EquipmentStatus, EquipmentStatusTransition, EquipmentType, Technician
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,7 @@ class CatalogView(WorkshopAccessMixin, WorkshopContextMixin, TemplateView):
     url_name = ''
     help_text = ''
     allow_add = True
+    new_label = None  # texto del botón y del modal; por defecto «Nuevo <noun>»
     # [{'key': ..., 'label': ..., 'type': 'text' | 'bool' | 'list'}]
     columns = []
 
@@ -76,11 +78,13 @@ class CatalogView(WorkshopAccessMixin, WorkshopContextMixin, TemplateView):
         context['noun'] = self.noun
         context['help_text'] = self.help_text
         context['allow_add'] = self.allow_add
+        context['new_label'] = self.new_label or 'Nuevo {}'.format(self.noun)
         context['list_url'] = reverse_lazy(self.url_name)
         context['form'] = self.form_class()
         context['columns'] = self.columns
         context['catalog_config'] = {
             'noun': self.noun,
+            'new_label': self.new_label or 'Nuevo {}'.format(self.noun),
             'allow_add': self.allow_add,
             'columns': self.columns,
         }
@@ -143,3 +147,23 @@ class EquipmentStatusView(CatalogView):
         {'key': 'is_final_status', 'label': 'Estado final', 'type': 'bool'},
         {'key': 'status', 'label': 'Activo', 'type': 'bool'},
     ]
+
+
+class TransitionView(CatalogView):
+    model = EquipmentStatusTransition
+    form_class = EquipmentStatusTransitionForm
+    title = 'Reglas de transición de estados'
+    noun = 'regla'
+    new_label = 'Nueva regla'
+    url_name = 'workshop:transitions'
+    help_text = ('Define a qué estado puede pasar un equipo desde cada estado. '
+                 'Al pasar a «Entregado al cliente» hay que indicar el resultado de la entrega.')
+    columns = [
+        {'key': 'from_description', 'label': 'Estado actual', 'type': 'text'},
+        {'key': 'to_description', 'label': 'Puede pasar a', 'type': 'text'},
+        {'key': 'result_display', 'label': 'Resultado de la entrega', 'type': 'text'},
+        {'key': 'status', 'label': 'Activa', 'type': 'bool'},
+    ]
+
+    def get_queryset(self):
+        return EquipmentStatusTransition.objects.select_related('from_status', 'to_status')

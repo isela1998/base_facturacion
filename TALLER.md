@@ -45,11 +45,11 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 ## Etapas
 | Grupo | Etapa | Contenido | Estado |
 |---|---|---|---|
-| 1. Base | **E1** Catálogos | App `workshop`; tipos de equipo, elementos de revisión, técnicos, estados; datos iniciales; pantallas y menú | **En prueba** |
-| | **E2** Reglas de transición | Tabla editable y su pantalla | Pendiente |
+| 1. Base | **E1** Catálogos | App `workshop`; tipos de equipo, elementos de revisión, técnicos, estados; datos iniciales; pantallas y menú | **Fusionada** (PR #2) |
+| | **E2** Reglas de transición | Tabla editable y su pantalla | **En prueba** |
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
 | | **E4** Comprobante de recepción | PDF | Pendiente |
-| | **E5** Listado y ficha | Filtros y ficha con historial | Pendiente |
+| | **E5** Listado y ficha | Filtros y ficha con historial (ver «Referencia de diseño») | Pendiente |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | Pendiente |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
@@ -64,3 +64,20 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 - Pantallas en `/taller/`: `tipos-equipo/`, `elementos-revision/`, `tecnicos/`, `estados/`. Los catálogos no se borran: se **desactivan**. Los estados son fijos (solo se renombran o desactivan) porque la lógica se apoya en su `code`.
 - Datos iniciales — Computadora de mesa y Laptop: Memoria RAM, Disco duro, Fuente de poder, Placa, ¿Enciende?, ¿Da video?, ¿Inicia el sistema operativo?. Impresora: Fuente de poder, Placa, ¿Enciende?, ¿Imprime?. Otro: ¿Enciende?.
 - No toca ninguna tabla ni pantalla existente salvo el menú lateral (sección TALLER), `INSTALLED_APPS` y las rutas.
+
+## E2 — Reglas de transición
+- Tabla nueva `workshop_equipmentstatustransition` (estado actual, siguiente estado, resultado de la entrega, activa). Migraciones `0003` (esquema) y `0004` (las 13 reglas acordadas).
+- Pantalla `/taller/transiciones/` (menú TALLER → Reglas de transición): alta, edición y activar/desactivar.
+- Validaciones: el estado actual y el siguiente no pueden ser iguales; un estado final no puede tener salidas; si el destino es «Entregado al cliente» el resultado es obligatorio; si no lo es, no se admite resultado; no se repiten reglas.
+- `mf/workshop/services.py::allowed_transitions(estado)` devuelve las reglas vigentes (activas y con ambos estados activos). Es la única fuente de verdad que usarán la pantalla y el servidor en la E6.
+- Los catálogos muestran 25 filas por página.
+
+## Referencia de diseño del listado de equipos (E5)
+Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el usuario). Se construye con la misma estructura, adaptada al estilo del sistema (AdminLTE).
+- **Cuatro tarjetas de resumen:** Ingresados, En reparación, Listos para entregar y Entregados en el mes.
+- **Filtros:** Desde, Hasta, Estado (por defecto «Todos los estados»), Cliente (nombre o cédula), botones **Buscar** y **Limpiar filtros**, y el botón **Registrar equipo**.
+- **Tabla «Listado de Equipos Recibidos»** con contador de registros. Columnas: N° recepción, Fecha ingreso, Cliente (nombre y cédula debajo, p. ej. V-17.333.444), Tipo, Marca / Modelo, Falla reportada (texto recortado), Estado (etiqueta de color) y Acciones.
+- **Acciones por fila:** ver detalle (ficha con historial), imprimir (comprobante de recepción) y cambiar estado.
+- **Por definir antes de construirla:**
+  1. La maqueta muestra el N° de recepción como un código alfanumérico (p. ej. `TVTKsicVYt8j`); lo acordado fue usar el `id` del ingreso. ¿Cuál se usa?
+  2. Qué estados cuenta cada tarjeta (por ejemplo, «En reparación» = en cola + en proceso + en espera de repuesto) y si «Ingresados» es el total de equipos hoy en estado Ingresado.
