@@ -136,7 +136,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** S–M
 
 ### BF-08 · El reporte de créditos está sombreado por una copia que no importa `Credit`
-- **Categoría:** Reportes / Estructura · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Reportes / Estructura · **Severidad:** Alta · **Estado:** APLICADO (opción A, pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/cashMovement/views.py:85-` (clase `CreditReportPdfView`); `app/mf/crud/views/credit/views.py:216`; `app/mf/crud/urls.py:12-26,52`
 - **Qué pasa:** hay dos clases `CreditReportPdfView`. `urls.py` importa con `import *` primero `credit` y después `cashMovement`; la última gana, así que la ruta `reportCredits` usa la copia de `cashMovement`, que llama a `Credit.objects...` sin tenerlo importado (`NameError`). Como `getCredit` captura la excepción, el reporte sale **vacío**. (Detectado con la comprobación estática; el problema existe igual en `jeantren`, la auditoría de allá no lo vio.)
 - **Solución propuesta:** borrar la copia de `cashMovement/views.py` y dejar la de `credit/views.py`, con su plantilla (`credit/reportCredit.html`); verificar que ambas plantillas coincidan.
@@ -164,7 +164,8 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | SEG-01, REN-03 | NO APLICA | 2026-10-08 | Ya estaba correcto / es de Heroku. |
 | SEG-04, SEG-05, AUT-03 | PENDIENTE (distinto) | 2026-10-08 | Dependen del despliegue; ver BF-06 y BF-07. |
 | BF-01 | APLICADO (opción A) | 2026-10-18 | Se quitó `email` de la vista de clientes (crear/editar), de la plantilla (encabezado "Correo" y campo del modal) y de `client/list.js` (columna, carga del modal y `targets` de CI/RIF de `[-5]` a `[-4]`). Anchos: Nombres 25 %, Domicilio 45 %. Sin migración. Sin tests. Prueba manual sugerida: en Clientes crear, editar y borrar un cliente y revisar que la tabla no se desalinee. |
-| BF-02 … BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-08 | APLICADO (opción A) | 2026-10-18 | Se borró la copia de `CreditReportPdfView` en `cashMovement/views.py`; `reportCredits` usa ahora la de `credit/views.py` (con `Credit` importado). La plantilla duplicada `cashMovement/reportCredit.html` queda sin uso y no se tocó. Sin migración. Sin tests. El mismo problema existe en `jeantren` y no se tocó allá. Prueba manual sugerida: generar el reporte de créditos de un rango con créditos y confirmar que lista clientes y total. |
+| BF-02, BF-03 … BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
 
 ---
 
