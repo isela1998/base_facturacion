@@ -73,7 +73,7 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | REN-03 | Aplicado | **NO APLICA** | Es configuración de `gunicorn`/`Procfile` (Heroku). Aquí corre `waitress`, que ya usa 4 hilos por defecto. Los dos `Procfile` quedan sin uso (BF-06). |
 | REN-04 | Aplicado | **APLICADO** (P) | Rechaza ventas/abonos/caja con tasa 0 o inexistente. |
 
-Resumen: **26 aplicados** (5 de ellos parciales: VI-10, BP-01, BP-03, BP-06, REN-01), **10 descartados** (VI-03, VI-06, VI-09, SEG-04, SEG-05, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **1 pospuesto** (BP-07), **2 no aplican** (SEG-01, REN-03) y **1 distinto al otro proyecto → wizard** (AUT-03, ver BF-07).
+Resumen: **26 aplicados** (5 de ellos parciales: VI-10, BP-01, BP-03, BP-06, REN-01), **10 descartados** (VI-03, VI-06, VI-09, SEG-04, SEG-05, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02), **2 pospuestos** (BP-07, AUT-03), **2 no aplican** (SEG-01, REN-03) (AUT-03 se pospone: ver BF-07).
 
 ---
 
@@ -162,7 +162,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | BP-01…BP-06 | APLICADO / PARCIAL (portado) | 2026-10-08 | Ver §2. |
 | REN-01, REN-02, REN-04 | APLICADO (portado) | 2026-10-08 | |
 | SEG-01, REN-03 | NO APLICA | 2026-10-08 | Ya estaba correcto / es de Heroku. |
-| SEG-04, SEG-05, AUT-03 | PENDIENTE (distinto) | 2026-10-08 | Dependen del despliegue; ver BF-06 y BF-07. |
+| SEG-04, SEG-05, AUT-03 | DESCARTADO / DESCARTADO / POSPUESTO | 2026-10-18 | Dependen del despliegue (PC local); ver BF-06 (descartado) y BF-07 (pospuesto). |
 | BF-01 | APLICADO (opción A) | 2026-10-18 | Se quitó `email` de la vista de clientes (crear/editar), de la plantilla (encabezado "Correo" y campo del modal) y de `client/list.js` (columna, carga del modal y `targets` de CI/RIF de `[-5]` a `[-4]`). Anchos: Nombres 25 %, Domicilio 45 %. Sin migración. Sin tests. Prueba manual sugerida: en Clientes crear, editar y borrar un cliente y revisar que la tabla no se desalinee. |
 | BF-08 | APLICADO (opción A) | 2026-10-18 | Se borró la copia de `CreditReportPdfView` en `cashMovement/views.py`; `reportCredits` usa ahora la de `credit/views.py` (con `Credit` importado). La plantilla duplicada `cashMovement/reportCredit.html` queda sin uso y no se tocó. Sin migración. Sin tests. El mismo problema existe en `jeantren` y no se tocó allá. Prueba manual sugerida: generar el reporte de créditos de un rango con créditos y confirmar que lista clientes y total. |
 | BF-02, BF-03, BF-04, BF-05 | DESCARTADO (módulo eliminado) | 2026-10-18 | Decisión del usuario: se elimina todo el módulo de dispositivos para rehacerlo desde cero, así que estos hallazgos ya no aplican. Al rehacerlo, tener en cuenta lo que describían (permisos por acción, logs y mensajes de error, escape de HTML, defaults de fecha dinámicos y `__str__` que devuelvan texto). |
