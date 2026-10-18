@@ -67,7 +67,7 @@ Leyenda de origen: **P** = portado tal cual desde `jeantren`; **A** = adaptado; 
 | BP-07 | Pospuesto | **POSPUESTO** | Squash de migraciones cuando haya entorno de pruebas. |
 | AUT-01 | Descartado | **DESCARTADO** | Sin tests automáticos. |
 | AUT-02 | Descartado | **DESCARTADO** | Sin CI/linters. |
-| AUT-03 | Descartado | **PENDIENTE (distinto)** | En `jeantren` los respaldos dependían de Heroku. Aquí es una PC local: ver BF-07. |
+| AUT-03 | Descartado | **POSPUESTO (distinto)** | En `jeantren` los respaldos dependían de Heroku. Aquí es una PC local: ver BF-07 (pospuesto). |
 | REN-01 | Aplicado parcial | **APLICADO PARCIAL** (P) | `select_related`/`Prefetch` en listados; reporte por productos en una pasada. |
 | REN-02 | Aplicado | **APLICADO** (P) | Índices → migración **0336**. |
 | REN-03 | Aplicado | **NO APLICA** | Es configuración de `gunicorn`/`Procfile` (Heroku). Aquí corre `waitress`, que ya usa 4 hilos por defecto. Los dos `Procfile` quedan sin uso (BF-06). |
@@ -129,7 +129,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** M
 
 ### BF-07 · Sin respaldos verificables en una PC local
-- **Categoría:** Automatización / Continuidad · **Severidad:** Alta · **Estado:** PENDIENTE (decisión necesaria)
+- **Categoría:** Automatización / Continuidad · **Severidad:** Alta · **Estado:** POSPUESTO
 - **Archivos:** ninguno (ausencia)
 - **Qué pasa:** `jeantren` descartó AUT-03 porque Heroku ofrece copias de PostgreSQL. Aquí la base `adtech` vive en un disco de una PC: una falla de disco, un borrado o un virus pierde ventas, inventario sin posibilidad de recuperarlos. No hay evidencia de `pg_dump` programado ni de copia fuera de la PC.
 - **Solución propuesta:** tarea programada de Windows con `pg_dump` diario a otra unidad o a la nube, retener N días, y probar una restauración. No es código de la aplicación.
@@ -168,7 +168,8 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | BF-02, BF-03, BF-04, BF-05 | DESCARTADO (módulo eliminado) | 2026-10-18 | Decisión del usuario: se elimina todo el módulo de dispositivos para rehacerlo desde cero, así que estos hallazgos ya no aplican. Al rehacerlo, tener en cuenta lo que describían (permisos por acción, logs y mensajes de error, escape de HTML, defaults de fecha dinámicos y `__str__` que devuelvan texto). |
 | Módulo de dispositivos | ELIMINADO | 2026-10-18 | Borrados: vistas `deviceType`/`deviceDiagnostic`, plantillas y JS (`deviceType`, `deviceDiagnostic`), los 3 formularios, los 3 modelos (`DeviceType`, `DeviceDiagnostic`, `DeviceComments`) y las constantes `OPTION_CHOICES`/`OPTION_MOOD`, las rutas (`device_list`, `diagnostic_list`, `diagnostic_pdf`) y los 2 enlaces del menú. Nueva migración **0337_delete_device_models** (las migraciones 0329-0332 se conservan: son historial). **Al ejecutar `migrate` se borran las tablas y sus datos.** Sin tests. |
 | BF-06 | DESCARTADO | 2026-10-18 | Decisión del usuario. Riesgos aceptados: `SECRET_KEY` en el código y en el historial de git, `DEBUG=True` por defecto (trazas visibles en la red local), `ALLOWED_HOSTS=["*"]` y clave de base de datos `master/master`. Tampoco se portan SEG-04/SEG-05 de `jeantren`. |
-| BF-07, BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-07 | POSPUESTO | 2026-10-18 | Decisión del usuario; hoy **no existe ningún respaldo**. Propuesta lista: script `respaldo/respaldar_adtech.bat` (pg_dump diario fuera del disco del sistema, retención de 30 días, log) + tarea programada con `schtasks` + prueba de restauración. Datos que faltan: versión/ruta de PostgreSQL, destino (otra unidad y/o nube) y hora. **Mínimo indispensable: respaldo manual con `pg_dump` antes de ejecutar `migrate` (la 0337 borra tablas).** |
+| BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
 
 ---
 
