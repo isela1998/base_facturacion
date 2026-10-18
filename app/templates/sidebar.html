@@ -120,6 +120,40 @@
                     </a>
                 </li>
                 <hr class="hr_division">
+                <li class="nav-header"><b>TALLER</b></li>
+                <li class="nav-item">
+                    <a href="{% url 'workshop:equipment_types' %}" class="nav-link">
+                        <i class="nav-icon fas fa-laptop"></i>
+                        <p class="p-nav">
+                            Tipos de equipo
+                        </p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'workshop:check_items' %}" class="nav-link">
+                        <i class="nav-icon fas fa-clipboard-check"></i>
+                        <p class="p-nav">
+                            Elementos de revisión
+                        </p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'workshop:technicians' %}" class="nav-link">
+                        <i class="nav-icon fas fa-user-cog"></i>
+                        <p class="p-nav">
+                            Técnicos
+                        </p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'workshop:statuses' %}" class="nav-link">
+                        <i class="nav-icon fas fa-tasks"></i>
+                        <p class="p-nav">
+                            Estados de equipo
+                        </p>
+                    </a>
+                </li>
+                <hr class="hr_division">
                 {% if request.user.is_superuser %}
                 <li class="nav-header"><b>TABLAS BÁSICAS</b></li>
                 <li class="nav-item">

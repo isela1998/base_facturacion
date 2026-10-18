@@ -1,0 +1,86 @@
+{% extends 'list.html' %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block head_list %}
+<script src="{% static 'workshop/js/catalog.js' %}"></script>
+{% endblock %}
+
+{% block grow1 %}
+{% endblock %}
+
+{% block columns %}
+<tr>
+    {% for c in columns %}
+    <th scope="col">{{ c.label }}</th>
+    {% endfor %}
+    <th scope="col" style="width: 12%;">Opciones</th>
+</tr>
+{% endblock %}
+
+{% block rows %}
+{% endblock %}
+
+{% block buttons_list %}
+{% if allow_add %}
+<a href="#" class="btn btn-outline-info btnAddCatalog">
+    <i class="fas fa-plus"></i> Nuevo {{ noun }}</a>
+{% endif %}
+{% if help_text %}
+<small class="text-muted ml-3">{{ help_text }}</small>
+{% endif %}
+{% endblock %}
+
+{% block javascript %}
+{{ catalog_config|json_script:"catalog-config" }}
+<!-- Modal -->
+<div class="modal fade" id="modalCatalog" tabindex="-1" aria-hidden="true">
+    <form method="post" action="." id="catalogForm">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <b><i id="i_modal_title" class="fas fa-plus"></i> <span></span></b>
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <input name="action" type="hidden" value="add">
+                        <input name="id" type="hidden" value="0">
+                        {% for field in form.visible_fields %}
+                        {% if field.widget_type == 'checkbox' %}
+                        <div class="form-group form-check">
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        </div>
+                        {% elif field.widget_type == 'checkboxselectmultiple' %}
+                        <div class="form-group">
+                            <label>{{ field.label }}:</label>
+                            <div class="workshop-checks">{{ field }}</div>
+                        </div>
+                        {% else %}
+                        <div class="form-group">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                            {{ field|add_class:'form-control' }}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="btn_submit" class="btn btn-outline-info btn-block">
+                        <i class="fas fa-save"></i> Guardar</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+<style>
+    .workshop-checks ul { list-style: none; padding-left: 0; margin-bottom: 0; }
+    .workshop-checks li label { font-weight: normal; margin-bottom: 4px; }
+    .workshop-checks input[type="checkbox"] { margin-right: 6px; }
+</style>
+{% endblock %}

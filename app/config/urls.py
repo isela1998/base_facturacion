@@ -25,6 +25,7 @@ urlpatterns = [
     path('interno/', admin.site.urls),
     path('panel/', include('mf.crud.urls')),
     path('usuarios/', include('mf.user.urls')),
+    path('taller/', include('mf.workshop.urls')),
 ]
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

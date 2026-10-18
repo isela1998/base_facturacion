@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'mf.crud',
     'mf.login',
     'mf.user',
+    'mf.workshop',
 ]
 
 MIDDLEWARE = [
