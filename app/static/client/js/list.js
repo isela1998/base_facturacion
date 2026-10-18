@@ -31,19 +31,18 @@ function getData() {
       $('#data').removeClass('dataTables_filter');
     },
     columns: [
-      { data: 'names' },
+      { data: 'names', render: $.fn.dataTable.render.text() },
       { data: 'ci' },
-      { data: 'address' },
-      { data: 'contact' },
-      { data: 'email' },
+      { data: 'address', render: $.fn.dataTable.render.text() },
+      { data: 'contact', render: $.fn.dataTable.render.text() },
       { data: 'contact' },
     ],
     columnDefs: [
       {
-        targets: [-5],
+        targets: [-4],
         orderable: true,
         render: function (data, type, row) {
-          let client = row.identity + '-' + data;
+          let client = escapeHtml(row.identity) + '-' + escapeHtml(data);
           return client;
         },
       },
@@ -103,7 +102,6 @@ $(function () {
       $('input[name="ci"]').val(data.ci);
       $('input[name="address"]').val(data.address);
       $('input[name="contact"]').val(data.contact);
-      $('input[name="email"]').val(data.email);
       $('#modalClient').modal('show');
     })
     .on('click', 'a[rel="delete"]', function () {

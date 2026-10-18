@@ -75,14 +75,6 @@
                         </p>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="{% url 'crud:diagnostic_list' %}" class="nav-link">
-                        <i class="nav-icon fas fa-desktop"></i>
-                        <p class="p-nav">
-                            Registrar dispositivo
-                        </p>
-                    </a>
-                </li>
                 <hr class="hr_division">
                 <li class="nav-header"><b>VENTAS</b></li>
                 <li class="nav-item">
@@ -162,14 +154,6 @@
                         </p>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="{% url 'crud:device_list' %}" class="nav-link">
-                        <i class="nav-icon fas fa-desktop"></i>
-                        <p class="p-nav">
-                            Tipos de dispositivos
-                        </p>
-                    </a>
-                </li>
                 <hr class="hr_division">
             </ul>
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
@@ -182,6 +166,7 @@
                         </p>
                     </a>
                 </li>
+                {% if request.user.is_superuser %}
                 <li class="nav-item">
                     <a href="{% url 'user:users_list' %}" class="nav-link">
                         <i class="nav-icon fas fa-user-md"></i>
@@ -190,6 +175,7 @@
                         </p>
                     </a>
                 </li>
+                {% endif %}
                 <hr class="hr_division">
             </ul>
             {% endif %}

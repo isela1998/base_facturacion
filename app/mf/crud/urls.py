@@ -14,8 +14,6 @@ from mf.crud.views.credit.views import *
 from mf.crud.views.debt.views import *
 from mf.crud.views.budget.views import *
 from mf.crud.views.cashMovement.views import *
-from mf.crud.views.deviceType.views import *
-from mf.crud.views.deviceDiagnostic.views import *
 
 app_name = 'crud'
 
@@ -58,8 +56,4 @@ urlpatterns = [
     # Budget
     path('presupuesto/listado/', BudgetListView.as_view(), name='budget_list'),
     path('presupuesto/pdf/<int:s>/', BudgetInvoicePdfView.as_view(), name='budget_invoice_pdf'),
-    # Device Diagnostic
-    path('dispositivos/listado/', DeviceTypeListView.as_view(), name='device_list'),
-    path('diagnosticos/listado/', DeviceDiagnosticListView.as_view(), name='diagnostic_list'),
-    path('diagnosticos/pdf/<int:s>/', ReceiptPdfView.as_view(), name='diagnostic_pdf'),
 ]
