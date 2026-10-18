@@ -143,7 +143,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 - **Esfuerzo:** S
 
 ### BF-09 · Residuos de depuración en el dashboard
-- **Categoría:** Buenas prácticas · **Severidad:** Baja · **Estado:** PENDIENTE
+- **Categoría:** Buenas prácticas · **Severidad:** Baja · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/dashboard/views.py:40,119,160` (`print(request)`, `print(f"Error ...")`)
 - **Solución propuesta:** reemplazar por `logger.exception`. (En `jeantren` quedaron igual tras su auditoría.)
 - **Esfuerzo:** S
@@ -169,7 +169,7 @@ Ordenados por prioridad. Todos `PENDIENTE`.
 | Módulo de dispositivos | ELIMINADO | 2026-10-18 | Borrados: vistas `deviceType`/`deviceDiagnostic`, plantillas y JS (`deviceType`, `deviceDiagnostic`), los 3 formularios, los 3 modelos (`DeviceType`, `DeviceDiagnostic`, `DeviceComments`) y las constantes `OPTION_CHOICES`/`OPTION_MOOD`, las rutas (`device_list`, `diagnostic_list`, `diagnostic_pdf`) y los 2 enlaces del menú. Nueva migración **0337_delete_device_models** (las migraciones 0329-0332 se conservan: son historial). **Al ejecutar `migrate` se borran las tablas y sus datos.** Sin tests. |
 | BF-06 | DESCARTADO | 2026-10-18 | Decisión del usuario. Riesgos aceptados: `SECRET_KEY` en el código y en el historial de git, `DEBUG=True` por defecto (trazas visibles en la red local), `ALLOWED_HOSTS=["*"]` y clave de base de datos `master/master`. Tampoco se portan SEG-04/SEG-05 de `jeantren`. |
 | BF-07 | POSPUESTO | 2026-10-18 | Decisión del usuario; hoy **no existe ningún respaldo**. Propuesta lista: script `respaldo/respaldar_adtech.bat` (pg_dump diario fuera del disco del sistema, retención de 30 días, log) + tarea programada con `schtasks` + prueba de restauración. Datos que faltan: versión/ruta de PostgreSQL, destino (otra unidad y/o nube) y hora. **Mínimo indispensable: respaldo manual con `pg_dump` antes de ejecutar `migrate` (la 0337 borra tablas).** |
-| BF-09 | PENDIENTE | 2026-10-08 | Para el wizard. |
+| BF-09 | APLICADO | 2026-10-18 | Se quitaron los 3 `print` de `dashboard/views.py`; los dos de error ahora usan `logger.exception`. Sin migración. Sin tests. Prueba manual: abrir el inicio y las gráficas. |
 
 ---
 

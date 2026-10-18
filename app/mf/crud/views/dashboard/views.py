@@ -37,7 +37,6 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         data = {}
         try:
-            print(request)
             db = 'default'
             action = request.POST['action']
             if action == 'get_graph_sales':
@@ -116,7 +115,7 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
 
                 
         except Exception as e:
-            print(f"Error en la gráfica: {e}")
+            logger.exception('[%s] error armando la gráfica de ventas', __name__)
             
         return [
             {
@@ -157,7 +156,7 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                     'y': float(item['total_qty']) 
                 })
         except Exception as e:
-            print(f"Error en productos: {e}")
+            logger.exception('[%s] error armando la gráfica de productos', __name__)
             
         return data
 
