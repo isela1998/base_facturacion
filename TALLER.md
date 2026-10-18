@@ -49,7 +49,7 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | | **E2** Reglas de transición | Tabla editable y su pantalla | **En prueba** |
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
 | | **E4** Comprobante de recepción | PDF | Pendiente |
-| | **E5** Listado y ficha | Filtros y ficha con historial (ver «Referencia de diseño») | Pendiente |
+| | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | Pendiente |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | Pendiente |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
@@ -79,5 +79,12 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - **Tabla «Listado de Equipos Recibidos»** con contador de registros. Columnas: N° recepción, Fecha ingreso, Cliente (nombre y cédula debajo, p. ej. V-17.333.444), Tipo, Marca / Modelo, Falla reportada (texto recortado), Estado (etiqueta de color) y Acciones.
 - **Acciones por fila:** ver detalle (ficha con historial), imprimir (comprobante de recepción) y cambiar estado.
 - **Por definir antes de construirla:**
-  1. La maqueta muestra el N° de recepción como un código alfanumérico (p. ej. `TVTKsicVYt8j`); lo acordado fue usar el `id` del ingreso. ¿Cuál se usa?
-  2. Qué estados cuenta cada tarjeta (por ejemplo, «En reparación» = en cola + en proceso + en espera de repuesto) y si «Ingresados» es el total de equipos hoy en estado Ingresado.
+- **Decidido:** el N° de recepción es el `id` del ingreso (no el código alfanumérico de la maqueta). Tarjetas: **Ingresados** = equipos hoy en estado Ingresado; **En reparación** = en cola + en proceso + en espera de repuesto; **Listos para entregar** = en estado Listo para entregar; **Entregados en el mes** = entregados con fecha de entrega en el mes en curso.
+
+## E3 — Recepción del equipo
+- Tablas nuevas: `workshop_receivedequipment` (el ingreso; su `id` es el N° de recepción), `workshop_receivedequipmentcheck` (respuesta a cada elemento de revisión, con copia de la descripción) y `workshop_equipmentstatushistory` (historial, solo se agrega). Migración `0005`.
+- Pantalla **TALLER → Registrar equipo** (`/taller/recepcion/`): 1) buscar cliente por cédula o nombre, o registrarlo con los **mismos campos y obligatorios** que el módulo de Clientes (`ClientForm`); 2) datos del equipo, con selector de **equipos anteriores** del cliente que precarga tipo, marca, modelo y características; 3) revisión **según el tipo** (componentes con 4 estados, «No revisado» por defecto; condiciones Sí/No sin respuesta preseleccionada).
+- Reglas en `mf/workshop/reception.py` (independientes de la pantalla): campos obligatorios, fecha de ingreso no futura, tipo y técnico activos, todos los elementos del tipo respondidos. Se guarda todo en **una transacción** (equipo + respuestas + primera línea de historial «Ingresado»); si algo falla no queda nada.
+- **Sin duplicados:** cada pantalla genera un token; si el navegador reenvía la misma petición (doble clic, red lenta) se devuelve el ingreso ya guardado.
+- **Ficha básica** del equipo (`/taller/equipos/<id>/`): cliente, equipo, falla, accesorios, observaciones, revisión e historial. Todo se muestra escapado. El comprobante en PDF llega en la E4.
+- No modifica `Client` ni ninguna pantalla existente (usa el formulario de cliente tal cual).

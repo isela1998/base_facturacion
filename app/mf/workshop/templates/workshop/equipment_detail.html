@@ -1,0 +1,90 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block content %}
+<div class="card card-default">
+    <div class="card-header bg-info">
+        <div class="d-flex justify-content-between align-items-center">
+            <h3 class="card-title"><i class="fas fa-desktop"></i> Equipo recibido N° {{ equipment.pk }}</h3>
+            <span class="badge badge-light" style="font-size: 1rem;">{{ equipment.current_status }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Cliente</h5>
+                <p class="mb-1"><b>{{ equipment.customer.names }}</b></p>
+                <p class="mb-1">{{ equipment.customer.identity }}-{{ equipment.customer.ci }}</p>
+                <p class="mb-1">{{ equipment.customer.contact }}</p>
+                <p class="text-muted">{{ equipment.customer.address }}</p>
+            </div>
+            <div class="col-md-6">
+                <h5>Equipo</h5>
+                <p class="mb-1"><b>{{ equipment.equipment_type }}</b> · {{ equipment.brand }} {{ equipment.model }}</p>
+                {% if equipment.features %}<p class="mb-1">{{ equipment.features|linebreaksbr }}</p>{% endif %}
+                <p class="mb-1">Ingreso: {{ equipment.entry_date|date:"d/m/Y h:i A" }}</p>
+                <p class="mb-1">Técnico: {{ equipment.technician|default:"Sin asignar" }}</p>
+                <p class="text-muted mb-0">Registrado por {{ equipment.user.get_full_name|default:equipment.user.username }}</p>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-md-4">
+                <h5>Falla reportada</h5>
+                <p>{{ equipment.reported_fault|linebreaksbr }}</p>
+            </div>
+            <div class="col-md-4">
+                <h5>Accesorios</h5>
+                <p>{{ equipment.accessories|linebreaksbr|default:"—" }}</p>
+            </div>
+            <div class="col-md-4">
+                <h5>Observaciones internas</h5>
+                <p>{{ equipment.internal_notes|linebreaksbr|default:"—" }}</p>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Componentes</h5>
+                {% if components %}
+                <table class="table table-sm">
+                    {% for c in components %}
+                    <tr><td>{{ c.item_description }}</td><td><span class="badge badge-secondary">{{ c.display_value }}</span></td></tr>
+                    {% endfor %}
+                </table>
+                {% else %}<p class="text-muted">Sin componentes.</p>{% endif %}
+            </div>
+            <div class="col-md-6">
+                <h5>Condiciones de ingreso</h5>
+                {% if conditions %}
+                <table class="table table-sm">
+                    {% for c in conditions %}
+                    <tr><td>{{ c.item_description }}</td><td><span class="badge badge-secondary">{{ c.display_value }}</span></td></tr>
+                    {% endfor %}
+                </table>
+                {% else %}<p class="text-muted">Sin condiciones.</p>{% endif %}
+            </div>
+        </div>
+        <hr>
+        <h5>Historial de estados</h5>
+        <table class="table table-sm table-striped">
+            <thead><tr><th>Fecha</th><th>Cambio</th><th>Comentario</th><th>Usuario</th></tr></thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td>{{ h.created_at|date:"d/m/Y h:i A" }}</td>
+                    <td>{% if h.from_status %}{{ h.from_status }} → {% endif %}<b>{{ h.to_status }}</b>
+                        {% if h.delivery_result %}({{ h.get_delivery_result_display }}){% endif %}</td>
+                    <td>{{ h.comments }}</td>
+                    <td>{{ h.user.get_full_name|default:h.user.username }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer">
+        <a href="{% url 'workshop:reception_new' %}" class="btn btn-outline-info">
+            <i class="fas fa-plus"></i> Registrar otro equipo</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block head %}
+<script src="{% static 'workshop/js/reception.js' %}"></script>
+<style>
+    .ws-step { border-left: 4px solid #17a2b8; padding-left: 12px; margin: 22px 0 14px; }
+    .ws-client-result { cursor: pointer; }
+    .ws-client-result:hover { background: #e9f7fa; }
+    .ws-check-label { font-weight: 600; }
+    .ws-conditions label { margin-right: 18px; font-weight: normal; }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ types_config|json_script:"types-config" }}
+<form id="receptionForm" autocomplete="off">
+    <div class="card card-default">
+        <div class="card-header bg-info">
+            <h3 class="card-title"><i class="fas fa-desktop"></i> {{ title }}</h3>
+        </div>
+        <div class="card-body">
+
+            <h5 class="ws-step">1. Cliente</h5>
+            <div id="clientSearchBox">
+                <div class="form-row">
+                    <div class="col-md-6 mb-2">
+                        <input type="text" id="clientTerm" class="form-control"
+                            placeholder="Cédula o nombre del cliente (mínimo 2 caracteres)">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <button type="button" id="btnSearchClient" class="btn btn-outline-info">
+                            <i class="fas fa-search"></i> Buscar</button>
+                        <button type="button" id="btnNewClient" class="btn btn-outline-secondary">
+                            <i class="fas fa-user-plus"></i> Registrar cliente nuevo</button>
+                    </div>
+                </div>
+                <div id="clientResults" class="list-group mt-2"></div>
+            </div>
+            <div id="clientSelected" class="alert alert-success d-none">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div id="clientSelectedText"></div>
+                    <button type="button" id="btnChangeClient" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-exchange-alt"></i> Cambiar cliente</button>
+                </div>
+            </div>
+
+            <div id="equipmentSection" class="d-none">
+                <h5 class="ws-step">2. Equipo</h5>
+                <div id="previousBox" class="form-group d-none">
+                    <label for="previousEquipment">Equipos anteriores de este cliente</label>
+                    <select id="previousEquipment" class="form-control">
+                        <option value="">— Equipo nuevo —</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="id_equipment_type">Tipo de equipo *</label>
+                        <select name="equipment_type" id="id_equipment_type" class="form-control">
+                            <option value="">— Seleccione —</option>
+                            {% for t in types_config %}
+                            <option value="{{ t.id }}">{{ t.description }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="id_brand">Marca *</label>
+                        <input type="text" name="brand" id="id_brand" class="form-control" maxlength="100">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="id_model">Modelo *</label>
+                        <input type="text" name="model" id="id_model" class="form-control" maxlength="100">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="id_features">Características adicionales</label>
+                    <textarea name="features" id="id_features" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label for="id_entry_date">Fecha de ingreso *</label>
+                        <input type="datetime-local" name="entry_date" id="id_entry_date" class="form-control"
+                            value="{{ now_local }}">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="id_technician">Técnico asignado</label>
+                        <select name="technician" id="id_technician" class="form-control">
+                            <option value="">— Sin asignar —</option>
+                            {% for t in technicians %}
+                            <option value="{{ t.id }}">{{ t.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="id_reported_fault">Falla reportada por el cliente *</label>
+                    <textarea name="reported_fault" id="id_reported_fault" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="id_accessories">Accesorios con los que ingresa</label>
+                        <textarea name="accessories" id="id_accessories" class="form-control" rows="2"
+                            placeholder="Ej: cargador, cable de poder, bolso"></textarea>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="id_internal_notes">Observaciones internas</label>
+                        <textarea name="internal_notes" id="id_internal_notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <h5 class="ws-step">3. Revisión del equipo</h5>
+                <p id="checksHint" class="text-muted">Seleccione el tipo de equipo para ver qué hay que revisar.</p>
+                <div id="checksContainer"></div>
+            </div>
+        </div>
+        <div class="card-footer d-none" id="receptionFooter">
+            <button type="submit" id="btnSaveReception" class="btn btn-outline-info">
+                <i class="fas fa-save"></i> Guardar recepción</button>
+        </div>
+    </div>
+</form>
+
+<!-- Modal: cliente nuevo (mismos campos y obligatorios que el módulo de Clientes) -->
+<div class="modal fade" id="modalClient" tabindex="-1" aria-hidden="true">
+    <form id="clientForm" autocomplete="off">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><b><i class="fas fa-user-plus"></i> Registrar cliente nuevo</b></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    {% for field in client_form.visible_fields %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-outline-info btn-block">
+                        <i class="fas fa-save"></i> Guardar cliente</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 # Elementos de revisión que se evalúan al recibir un equipo
 COMPONENT = 'COMPONENT'
@@ -19,6 +21,24 @@ DELIVERY_RESULT_CHOICES = [
     (RESULT_BUDGET_REJECTED, 'Presupuesto no aceptado'),
     (RESULT_NOT_REPAIRABLE, 'No se pudo reparar'),
     (RESULT_NO_DIAGNOSIS, 'Retirado sin diagnóstico'),
+]
+
+# Respuesta a cada elemento de revisión al recibir un equipo
+COMPONENT_GOOD = 'GOOD'
+COMPONENT_DAMAGED = 'DAMAGED'
+COMPONENT_NOT_CHECKED = 'NOT_CHECKED'
+COMPONENT_MISSING = 'MISSING'
+COMPONENT_STATE_CHOICES = [
+    (COMPONENT_GOOD, 'Bueno'),
+    (COMPONENT_DAMAGED, 'Dañado'),
+    (COMPONENT_NOT_CHECKED, 'No revisado'),
+    (COMPONENT_MISSING, 'No tiene'),
+]
+CONDITION_YES = 'YES'
+CONDITION_NO = 'NO'
+CONDITION_ANSWER_CHOICES = [
+    (CONDITION_YES, 'Sí'),
+    (CONDITION_NO, 'No'),
 ]
 
 
@@ -149,3 +169,77 @@ class EquipmentStatusTransition(models.Model):
         verbose_name_plural = 'Reglas de transición'
         ordering = ['from_status_id', 'id']
         unique_together = [('from_status', 'to_status', 'delivery_result')]
+
+
+class ReceivedEquipment(models.Model):
+    """Un ingreso de equipo al taller. El número de recepción es el `id`."""
+    customer = models.ForeignKey(
+        'crud.Client', on_delete=models.PROTECT, related_name='received_equipment', verbose_name='Cliente')
+    equipment_type = models.ForeignKey(
+        EquipmentType, on_delete=models.PROTECT, related_name='received_equipment', verbose_name='Tipo de equipo')
+    brand = models.CharField(max_length=100, verbose_name='Marca')
+    model = models.CharField(max_length=100, verbose_name='Modelo')
+    features = models.TextField(blank=True, default='', verbose_name='Características')
+    entry_date = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='Fecha de ingreso')
+    reported_fault = models.TextField(verbose_name='Falla reportada')
+    internal_notes = models.TextField(blank=True, default='', verbose_name='Observaciones internas')
+    accessories = models.TextField(blank=True, default='', verbose_name='Accesorios con los que ingresa')
+    technician = models.ForeignKey(
+        Technician, null=True, blank=True, on_delete=models.PROTECT, related_name='received_equipment',
+        verbose_name='Técnico')
+    current_status = models.ForeignKey(
+        EquipmentStatus, on_delete=models.PROTECT, related_name='received_equipment', verbose_name='Estado actual')
+    delivery_result = models.CharField(
+        max_length=20, blank=True, default='', choices=DELIVERY_RESULT_CHOICES, verbose_name='Resultado de la entrega')
+    delivered_at = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de entrega')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name='Registrado por')
+    # Evita duplicar el ingreso si el navegador reenvía la misma petición (doble clic, red lenta)
+    request_token = models.CharField(max_length=36, unique=True, null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'Recepción {}'.format(self.pk)
+
+    class Meta:
+        verbose_name = 'Equipo recibido'
+        verbose_name_plural = 'Equipos recibidos'
+        ordering = ['-id']
+
+
+class ReceivedEquipmentCheck(models.Model):
+    """Respuesta a un elemento de revisión al recibir el equipo. Guarda una copia
+    de la descripción para que renombrar el catálogo no altere lo ya registrado."""
+    equipment = models.ForeignKey(ReceivedEquipment, on_delete=models.CASCADE, related_name='checks')
+    check_item = models.ForeignKey(CheckItem, on_delete=models.PROTECT, related_name='+')
+    item_description = models.CharField(max_length=80)
+    kind = models.CharField(max_length=10, choices=CHECK_KIND_CHOICES)
+    value = models.CharField(max_length=12)
+
+    def display_value(self):
+        choices = COMPONENT_STATE_CHOICES if self.kind == COMPONENT else CONDITION_ANSWER_CHOICES
+        return dict(choices).get(self.value, self.value)
+
+    class Meta:
+        verbose_name = 'Revisión del equipo'
+        verbose_name_plural = 'Revisiones del equipo'
+        ordering = ['kind', 'id']
+        unique_together = [('equipment', 'check_item')]
+
+
+class EquipmentStatusHistory(models.Model):
+    """Historial de estados de un equipo. Solo se agrega, nunca se edita ni se borra."""
+    equipment = models.ForeignKey(ReceivedEquipment, on_delete=models.CASCADE, related_name='history')
+    from_status = models.ForeignKey(
+        EquipmentStatus, null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    to_status = models.ForeignKey(EquipmentStatus, on_delete=models.PROTECT, related_name='+')
+    delivery_result = models.CharField(max_length=20, blank=True, default='', choices=DELIVERY_RESULT_CHOICES)
+    comments = models.TextField(blank=True, default='')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Historial de estado'
+        verbose_name_plural = 'Historial de estados'
+        ordering = ['id']
