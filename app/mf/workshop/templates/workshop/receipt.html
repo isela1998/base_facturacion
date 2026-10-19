@@ -1,0 +1,114 @@
+{% load static %}{% load workshop_extras %}
+<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>Comprobante de recepción N° {{ equipment.pk }}</title>
+<style>
+    @page { size: letter; margin: 1.5cm; }
+    body { font-size: 12px; }
+    .img-logo { width: 120px; }
+    table { width: 100%; }
+    .title { font-size: 16px; font-weight: bold; text-align: center; padding: 6px; border: 1px solid black; }
+    .box { border: 1px solid #555; padding: 6px; }
+    .box-title { font-size: 11px; font-weight: bold; color: #333; border-bottom: 1px solid #999; padding-bottom: 2px; margin-bottom: 4px; }
+    .muted { color: #555; }
+    .grid th { text-align: left; border-bottom: 1px solid black; font-size: 11px; padding: 3px 2px; }
+    .grid td { padding: 3px 2px; border-bottom: 1px solid #ddd; font-size: 11px; }
+    .sign { border-top: 1px solid black; text-align: center; padding-top: 3px; font-size: 11px; }
+</style>
+
+<body>
+    <table>
+        <tr>
+            <td style="width: 22%;">{% if icon %}<img src="{{ icon }}" class="img-logo">{% endif %}</td>
+            <td style="width: 78%;">
+                <span style="font-size: 16px;"><b>{{ comp.name|upper }}</b></span><br>
+                <span><b>R.I.F.:</b> {{ comp.nit }}</span><br>
+                <span><b>Domicilio fiscal:</b> {{ comp.address }}</span><br>
+                <span><b>Teléfono:</b> {{ comp.phone }} &nbsp;&nbsp; <b>Correo:</b> {{ comp.email }}</span>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <div class="title">COMPROBANTE DE RECEPCIÓN DE EQUIPO &nbsp;&nbsp;·&nbsp;&nbsp; N° {{ equipment.pk }}</div>
+    <br>
+    <table>
+        <tr>
+            <td style="width: 50%;"><b>Fecha de ingreso:</b> {{ equipment.entry_date|date:"d/m/Y h:i A" }}</td>
+            <td style="width: 50%;"><b>Estado:</b> {{ equipment.current_status }}</td>
+        </tr>
+    </table>
+    <br>
+    <table>
+        <tr>
+            <td style="width: 49%; vertical-align: top;">
+                <div class="box">
+                    <div class="box-title">CLIENTE</div>
+                    <b>{{ equipment.customer.names|upper|softwrap:20 }}</b><br>
+                    {{ equipment.customer.identity }}-{{ equipment.customer.ci|softwrap:20 }}<br>
+                    Teléfono: {{ equipment.customer.contact|softwrap:20 }}<br>
+                    <span class="muted">{{ equipment.customer.address|softwrap:20 }}</span>
+                </div>
+            </td>
+            <td style="width: 2%;"></td>
+            <td style="width: 49%; vertical-align: top;">
+                <div class="box">
+                    <div class="box-title">EQUIPO</div>
+                    <b>{{ equipment.equipment_type|softwrap:20 }}</b><br>
+                    Marca: {{ equipment.brand|softwrap:20 }}<br>
+                    Modelo: {{ equipment.model|softwrap:20 }}<br>
+                    {% if equipment.features %}<span class="muted">{{ equipment.features|softwrap:20|linebreaksbr }}</span>{% endif %}
+                </div>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <div class="box">
+        <div class="box-title">FALLA REPORTADA POR EL CLIENTE</div>
+        {{ equipment.reported_fault|softwrap:55|linebreaksbr }}
+    </div>
+    <br>
+    <div class="box">
+        <div class="box-title">ACCESORIOS CON LOS QUE INGRESA</div>
+        {% if equipment.accessories %}{{ equipment.accessories|softwrap:55|linebreaksbr }}{% else %}<span class="muted">Ninguno</span>{% endif %}
+    </div>
+    <br>
+    <table>
+        <tr>
+            <td style="width: 49%; vertical-align: top;">
+                <table class="grid">
+                    <thead><tr><th colspan="2">COMPONENTES</th></tr></thead>
+                    <tbody>
+                        {% for c in components %}
+                        <tr><td>{{ c.item_description|softwrap:22 }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="muted">Sin componentes revisados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </td>
+            <td style="width: 2%;"></td>
+            <td style="width: 49%; vertical-align: top;">
+                <table class="grid">
+                    <thead><tr><th colspan="2">CONDICIONES DE INGRESO</th></tr></thead>
+                    <tbody>
+                        {% for c in conditions %}
+                        <tr><td>{{ c.item_description|softwrap:22 }}</td><td style="text-align: right;"><b>{{ c.display_value }}</b></td></tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="muted">Sin condiciones registradas.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <br><br><br><br>
+    <table>
+        <tr>
+            <td style="width: 40%;"><div class="sign">Firma del cliente</div></td>
+            <td style="width: 20%;"></td>
+            <td style="width: 40%;"><div class="sign">Recibido por: {{ equipment.user.get_full_name|default:equipment.user.username|softwrap:25 }}</div></td>
+        </tr>
+    </table>
+</body>
+</html>
