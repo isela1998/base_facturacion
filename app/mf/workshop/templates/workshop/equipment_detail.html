@@ -93,6 +93,8 @@
         </table>
     </div>
     <div class="card-footer">
+        <a href="{% url 'workshop:equipment_list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-list"></i> Volver al listado</a>
         <a href="{% url 'workshop:reception_receipt' equipment.pk %}" target="_blank" class="btn btn-outline-info">
             <i class="fas fa-print"></i> Comprobante de recepción</a>
         <a href="{% url 'workshop:reception_new' %}" class="btn btn-outline-info">

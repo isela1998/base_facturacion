@@ -1,0 +1,111 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'lib/datatables-1.10.20/css/dataTables.bootstrap4.min.css' %}" />
+<link rel="stylesheet"
+    href="{% static 'lib/datatables-1.10.20/plugins/responsive-2.2.3/css/responsive.bootstrap4.min.css' %}" />
+<script src="{% static 'lib/datatables-1.10.20/js/jquery.dataTables.js' %}"></script>
+<script src="{% static 'lib/datatables-1.10.20/js/dataTables.bootstrap4.min.js' %}"></script>
+<script src="{% static 'lib/datatables-1.10.20/plugins/responsive-2.2.3/js/dataTables.responsive.min.js' %}"></script>
+<script src="{% static 'lib/datatables-1.10.20/plugins/responsive-2.2.3/js/responsive.bootstrap4.min.js' %}"></script>
+<script src="{% static 'workshop/js/equipment_list.js' %}"></script>
+<style>
+    .ws-kpi { color: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    .ws-kpi .ws-kpi-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+    .ws-kpi .ws-kpi-label { font-size: .9rem; opacity: .95; }
+    .ws-kpi-blue { background: #3b82f6; } .ws-kpi-amber { background: #f59e0b; }
+    .ws-kpi-green { background: #22c55e; } .ws-kpi-gray { background: #64748b; }
+    .ws-filters label { font-size: .8rem; color: #555; margin-bottom: 2px; }
+    #listCard .card-header { background: #17798c; color: #fff; }
+    #data td { vertical-align: middle; }
+    .ws-fault { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ws-ci { font-family: monospace; font-size: .8rem; color: #666; }
+    .ws-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+    .ws-st-ingresado { background: #dbeafe; color: #1e40af; }
+    .ws-st-diagnosticado { background: #cffafe; color: #155e75; }
+    .ws-st-presupuesto_enviado { background: #ede9fe; color: #5b21b6; }
+    .ws-st-en_cola { background: #fef3c7; color: #92400e; }
+    .ws-st-en_proceso { background: #fde68a; color: #78350f; }
+    .ws-st-en_espera_repuesto { background: #fed7aa; color: #9a3412; }
+    .ws-st-listo_entrega { background: #dcfce7; color: #166534; }
+    .ws-st-entregado { background: #e2e8f0; color: #334155; }
+    .ws-act { margin-right: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row" id="kpiRow">
+    <div class="col-6 col-lg-3"><div class="ws-kpi ws-kpi-blue">
+        <div class="ws-kpi-number" id="kpi-ingresados">{{ kpis.ingresados }}</div><div class="ws-kpi-label">Ingresados</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ws-kpi ws-kpi-amber">
+        <div class="ws-kpi-number" id="kpi-en_reparacion">{{ kpis.en_reparacion }}</div><div class="ws-kpi-label">En reparación</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ws-kpi ws-kpi-green">
+        <div class="ws-kpi-number" id="kpi-listos">{{ kpis.listos }}</div><div class="ws-kpi-label">Listos para entregar</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ws-kpi ws-kpi-gray">
+        <div class="ws-kpi-number" id="kpi-entregados_mes">{{ kpis.entregados_mes }}</div><div class="ws-kpi-label">Entregados en el mes</div></div></div>
+</div>
+
+<div class="card card-default ws-filters">
+    <div class="card-body">
+        <form id="filterForm" autocomplete="off">
+            <div class="form-row align-items-end">
+                <div class="form-group col-6 col-md-2">
+                    <label for="f_date_from">Desde</label>
+                    <input type="date" id="f_date_from" name="date_from" class="form-control">
+                </div>
+                <div class="form-group col-6 col-md-2">
+                    <label for="f_date_to">Hasta</label>
+                    <input type="date" id="f_date_to" name="date_to" class="form-control">
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="f_status">Estado</label>
+                    <select id="f_status" name="status" class="form-control">
+                        <option value="">Todos los estados</option>
+                        {% for s in statuses %}<option value="{{ s.id }}">{{ s.description }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="f_customer">Cliente (nombre o cédula)</label>
+                    <input type="text" id="f_customer" name="customer" class="form-control" placeholder="Buscar cliente...">
+                </div>
+                <div class="form-group col-md-2">
+                    <button type="submit" class="btn btn-dark"><i class="fas fa-search"></i> Buscar</button>
+                    <button type="button" id="btnClear" class="btn btn-light border">Limpiar filtros</button>
+                </div>
+            </div>
+            <a href="{% url 'workshop:reception_new' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Registrar equipo</a>
+        </form>
+    </div>
+</div>
+
+<div class="card card-default" id="listCard">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0">Listado de Equipos Recibidos</h3>
+        <span id="countText" class="small"></span>
+    </div>
+    <div class="card-body">
+        <div id="truncatedNote" class="alert alert-warning d-none">
+            Hay más de {{ max_rows }} equipos que coinciden: se muestran los {{ max_rows }} más recientes. Use los filtros para acotar.
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="table table-hover" id="data">
+                <thead>
+                    <tr>
+                        <th>N° recepción</th>
+                        <th>Fecha ingreso</th>
+                        <th>Cliente</th>
+                        <th>Tipo</th>
+                        <th>Marca / Modelo</th>
+                        <th>Falla reportada</th>
+                        <th>Estado</th>
+                        <th class="text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

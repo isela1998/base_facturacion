@@ -48,8 +48,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | 1. Base | **E1** Catálogos | App `workshop`; tipos de equipo, elementos de revisión, técnicos, estados; datos iniciales; pantallas y menú | **Fusionada** (PR #2) |
 | | **E2** Reglas de transición | Tabla editable y su pantalla | **En prueba** |
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
-| | **E4** Comprobante de recepción | PDF | **En prueba** |
-| | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | Pendiente |
+| | **E4** Comprobante de recepción | PDF | **Fusionada** (PR #5) |
+| | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **En prueba** |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | Pendiente |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
@@ -97,3 +97,13 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - Nota técnica: el `resolve_pdf_uri` compartido no sabe resolver rutas `/media/...`; este PDF usa su propio resolvedor, limitado a `MEDIA_ROOT`. No se modificó la función compartida.
 - **Textos largos sin espacios:** xhtml2pdf solo corta líneas en los espacios y no soporta `word-wrap`; un texto pegado sin espacios se salía de la hoja. El filtro `softwrap` (`mf/workshop/templatetags/workshop_extras.py`) parte las «palabras» de más de N caracteres (20 a 55 según el ancho de cada recuadro) insertando un espacio. Las palabras normales no se tocan. La ficha en pantalla usa CSS (`overflow-wrap`).
 - Mientras no exista el listado (E5), una ficha anterior se abre por su dirección: `/taller/equipos/<N° de recepción>/`.
+
+## E5 — Listado de equipos recibidos
+- Pantalla **TALLER → Equipos recibidos** (`/taller/equipos/`), construida según la maqueta (`docs/taller/referencia_listado_equipos.png`). Sin migraciones.
+- **Tarjetas** (sobre todos los equipos, sin filtros): Ingresados; En reparación (= en cola + en proceso + en espera de repuesto); Listos para entregar; Entregados en el mes (por fecha de entrega, mes calendario en curso).
+- **Filtros:** Desde / Hasta (fecha de ingreso, en hora local, ambos días incluidos), Estado y Cliente (nombre o cédula, con o sin puntos y letra). Botones **Buscar**, **Limpiar filtros** y **Registrar equipo**.
+- **Tabla** con contador «N registro(s)», más reciente primero (por fecha de ingreso). Columnas: N° de recepción (el `id`), fecha, cliente con su cédula formateada (`V-17.333.444`), tipo, marca/modelo, falla (recortada con «…», completa al pasar el cursor), estado con color y acciones: **ver detalle** (ficha) e **imprimir comprobante** (PDF en pestaña nueva).
+- Se muestran como máximo los 1000 equipos más recientes que coincidan (con aviso); para ver otros hay que filtrar.
+- La acción «cambiar estado» de la maqueta se agrega en la **E6**.
+- Búsquedas de cliente (listado y recepción): también prueban el texto en mayúsculas, porque los nombres se guardan en mayúsculas y algunas bases no ignoran mayúsculas en letras con acento.
+- La ficha tiene el botón «Volver al listado».

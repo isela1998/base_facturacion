@@ -29,7 +29,7 @@ def search_clients(term, limit=10):
     term = (term or '').strip()
     if len(term) < 2:
         return []
-    query = Q(names__icontains=term) | Q(ci__icontains=term)
+    query = Q(names__icontains=term) | Q(names__icontains=term.upper()) | Q(ci__icontains=term)
     digits = ''.join(ch for ch in term if ch.isdigit())
     if digits and digits != term:
         query |= Q(ci__icontains=digits)
