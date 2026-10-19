@@ -1,11 +1,13 @@
 from django.urls import path
 
+from mf.workshop.views_listing import EquipmentListView
 from mf.workshop.views_reception import EquipmentDetailView, ReceptionReceiptPdfView, ReceptionView
 from mf.workshop.views import CheckItemView, EquipmentStatusView, EquipmentTypeView, TechnicianView, TransitionView
 
 app_name = 'workshop'
 
 urlpatterns = [
+    path('equipos/', EquipmentListView.as_view(), name='equipment_list'),
     path('recepcion/', ReceptionView.as_view(), name='reception_new'),
     path('equipos/<int:pk>/', EquipmentDetailView.as_view(), name='equipment_detail'),
     path('equipos/<int:pk>/comprobante/', ReceptionReceiptPdfView.as_view(), name='reception_receipt'),
