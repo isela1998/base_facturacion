@@ -49,8 +49,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | | **E2** Reglas de transición | Tabla editable y su pantalla | **En prueba** |
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
 | | **E4** Comprobante de recepción | PDF | **Fusionada** (PR #5) |
-| | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **En prueba** |
-| 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | Pendiente |
+| | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **Fusionada** (PR #6) |
+| 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | **En prueba** |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
 | | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | Pendiente |
@@ -107,3 +107,11 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - La acción «cambiar estado» de la maqueta se agrega en la **E6**.
 - Búsquedas de cliente (listado y recepción): también prueban el texto en mayúsculas, porque los nombres se guardan en mayúsculas y algunas bases no ignoran mayúsculas en letras con acento.
 - La ficha tiene el botón «Volver al listado».
+
+## E6 — Cambio de estado
+- Sin migraciones. Botón rojo **«Cambiar estado»** en cada fila del listado y en la ficha del equipo (diálogo compartido).
+- El diálogo solo ofrece los cambios que permiten las **reglas de transición vigentes** (`allowed_transitions`: reglas activas con ambos estados activos), **sin las entregas**: «Entregado al cliente» (con su resultado, nota de entrega y la regla de la factura) se registra con la acción «Entregar» de la **E10**. Mientras tanto, un equipo en «Listo para entregar» (o «Ingresado» con retiro sin diagnóstico) no tiene la entrega disponible.
+- Campos: nuevo estado (obligatorio), técnico asignado (opcional; precargado con el actual) y comentario (opcional, máx. 1000 caracteres).
+- **El servidor valida todo otra vez** (`mf/workshop/status_change.py`): bloquea la fila del equipo, comprueba que el estado que el usuario vio siga siendo el actual (si otra persona o pestaña ya lo cambió, avisa y no pisa nada; también cubre el doble clic), comprueba la regla, rechaza las entregas y guarda el estado y la línea de historial en **una sola transacción** (si falla el historial no cambia ni el estado ni el técnico).
+- Historial: cada línea guarda estado anterior, estado nuevo, comentario, usuario y fecha y hora automáticas. Si cambia el técnico se anota en la misma línea («Técnico: sin asignar → Nombre»).
+- El comentario se muestra siempre escapado (HTML como texto).

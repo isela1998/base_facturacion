@@ -1,6 +1,7 @@
 from django.urls import path
 
 from mf.workshop.views_listing import EquipmentListView
+from mf.workshop.views_status import StatusChangeView
 from mf.workshop.views_reception import EquipmentDetailView, ReceptionReceiptPdfView, ReceptionView
 from mf.workshop.views import CheckItemView, EquipmentStatusView, EquipmentTypeView, TechnicianView, TransitionView
 
@@ -10,6 +11,7 @@ urlpatterns = [
     path('equipos/', EquipmentListView.as_view(), name='equipment_list'),
     path('recepcion/', ReceptionView.as_view(), name='reception_new'),
     path('equipos/<int:pk>/', EquipmentDetailView.as_view(), name='equipment_detail'),
+    path('equipos/<int:pk>/estado/', StatusChangeView.as_view(), name='status_change'),
     path('equipos/<int:pk>/comprobante/', ReceptionReceiptPdfView.as_view(), name='reception_receipt'),
     path('tipos-equipo/', EquipmentTypeView.as_view(), name='equipment_types'),
     path('elementos-revision/', CheckItemView.as_view(), name='check_items'),
