@@ -51,8 +51,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | | **E4** Comprobante de recepción | PDF | **Fusionada** (PR #5) |
 | | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **Fusionada** (PR #6) |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | **Fusionada** (PR #7) |
-| 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | **En prueba** |
-| | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
+| 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | **Fusionada** (PR #8) |
+| | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | **En prueba** |
 | | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | Pendiente |
 | 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | Pendiente |
 | 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | Pendiente |
@@ -124,3 +124,12 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - Cliente del presupuesto = cliente del equipo. La nota del presupuesto lleva «Equipo N° …: tipo marca modelo».
 - PDF propio del taller (`.../presupuesto/pdf/`, acceso abierto como el resto del módulo) con la misma plantilla de los presupuestos de ventas. A esa plantilla solo se le agregó que muestre la **nota** en «Observaciones» (también aparece en los presupuestos de ventas que tengan nota).
 - Editar el presupuesto llega en la **E8**; facturarlo, en la **E9**.
+
+## E8 — Editar presupuesto
+- Sin migraciones. Función **global**: sirve para cualquier presupuesto (del taller o de ventas). Pantalla `/taller/presupuestos/<id>/editar/`; botón **«Editar presupuesto»** en la pantalla del presupuesto del equipo y botón **Editar** (azul) en cada fila del listado general de presupuestos (`budget/js/list.js`, único cambio en código existente).
+- Se pueden cambiar líneas (agregar, quitar, cantidades) y descuento. **Las líneas que ya estaban conservan su precio acordado** aunque el producto haya cambiado de precio; los productos nuevos toman el precio actual. Número, cliente, fecha y tasa no cambian. Un producto que ya estaba y luego se desactivó se conserva; uno nuevo desactivado se rechaza.
+- **Bloqueos** (`edit_block_reason` en `mf/workshop/budget.py`, única fuente): equipo ya entregado (gana sobre todo). La regla «factura vinculada no anulada» se agrega en la **E9**, cuando exista el vínculo presupuesto–venta; el hueco ya está en esa función. La pantalla muestra el motivo con un candado y el servidor lo vuelve a comprobar.
+- **Si cambió mientras se editaba:** la pantalla recibe una huella del contenido (`signature`); si otra persona o pestaña lo modificó antes, se avisa y no se pisa nada. Todo en una transacción, con el presupuesto bloqueado.
+- **Permisos:** los presupuestos de un equipo siguen la regla abierta del taller; los de ventas exigen el permiso `change_budget` del grupo (o ser superusuario), igual que el resto del sistema. Sin permiso: error 403.
+- Se registra en el log quién editó y los totales antes/después (no hay tabla de historial de presupuestos).
+- No toca el stock (solo la factura lo descuenta).

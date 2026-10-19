@@ -1,0 +1,42 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block head %}
+<script src="{% static 'workshop/js/budget.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+{% include 'workshop/_budget_style.html' %}
+<div class="card card-default">
+    <div class="card-header bg-warning">
+        <h3 class="card-title"><i class="fas fa-edit"></i> Editar presupuesto N° {{ obj.budget_number }}</h3>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Cliente</h5>
+                <p class="mb-1"><b>{{ obj.client.names }}</b> · {{ obj.client.identity }}-{{ obj.client.ci }}</p>
+            </div>
+            <div class="col-md-6">
+                <h5>Origen</h5>
+                <p class="mb-1">{% if link %}Equipo N° {{ link.equipment_id }}{% else %}Presupuesto de ventas{% endif %}
+                    · emitido el {{ obj.datejoined|date:"d/m/Y" }} por {{ obj.user }}</p>
+            </div>
+        </div>
+        <hr>
+        {% if block_reason %}
+        <div class="alert alert-warning"><i class="fas fa-lock"></i> {{ block_reason }}</div>
+        {% else %}
+        <p class="text-muted">Las líneas que ya estaban conservan su precio; los productos nuevos toman el precio actual.</p>
+        {% include 'workshop/_budget_form.html' %}
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{{ back_url }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Volver</a>
+        {% if not block_reason %}
+        <button type="button" id="bgSave" class="btn btn-primary"><i class="fas fa-save"></i> Guardar cambios</button>
+        {% endif %}
+    </div>
+</div>
+{% if not block_reason %}{{ initial|json_script:"bgInitial" }}{% endif %}
+{% endblock %}
