@@ -69,11 +69,17 @@ $(function () {
         render: function (d, t, row) {
           return (
             '<a href="' + escapeHtml(row.detail_url) + '" class="btn btn-success btn-sm ws-act" title="Ver detalle" rel="detail"><i class="fas fa-eye"></i></a>' +
-            '<a href="' + escapeHtml(row.receipt_url) + '" target="_blank" class="btn btn-primary btn-sm ws-act" title="Imprimir comprobante de recepción" rel="print"><i class="fas fa-print"></i></a>'
+            '<a href="' + escapeHtml(row.receipt_url) + '" target="_blank" class="btn btn-primary btn-sm ws-act" title="Imprimir comprobante de recepción" rel="print"><i class="fas fa-print"></i></a>' +
+            '<a href="#" class="btn btn-danger btn-sm ws-act" title="Cambiar estado" rel="status" data-id="' + escapeHtml(row.id) + '"><i class="fas fa-sync"></i></a>'
           );
         },
       },
     ],
+  });
+
+  $('#data tbody').on('click', 'a[rel="status"]', function (e) {
+    e.preventDefault();
+    openStatusModal($(this).data('id'), function () { loadList(); });
   });
 
   $('#filterForm').on('submit', function (e) { e.preventDefault(); loadList(); });

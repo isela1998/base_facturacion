@@ -9,6 +9,7 @@
 <script src="{% static 'lib/datatables-1.10.20/js/dataTables.bootstrap4.min.js' %}"></script>
 <script src="{% static 'lib/datatables-1.10.20/plugins/responsive-2.2.3/js/dataTables.responsive.min.js' %}"></script>
 <script src="{% static 'lib/datatables-1.10.20/plugins/responsive-2.2.3/js/responsive.bootstrap4.min.js' %}"></script>
+<script src="{% static 'workshop/js/status_change.js' %}"></script>
 <script src="{% static 'workshop/js/equipment_list.js' %}"></script>
 <style>
     .ws-kpi { color: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
@@ -108,4 +109,8 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block javascript %}
+{% include 'workshop/status_modal.html' %}
 {% endblock %}

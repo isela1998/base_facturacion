@@ -1,6 +1,10 @@
 {% extends 'layout.html' %}
 {% load static %}
 
+{% block head %}
+<script src="{% static 'workshop/js/status_change.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 <style>
     .card-body p, .card-body td { overflow-wrap: anywhere; word-break: break-word; }
@@ -95,10 +99,21 @@
     <div class="card-footer">
         <a href="{% url 'workshop:equipment_list' %}" class="btn btn-outline-secondary">
             <i class="fas fa-list"></i> Volver al listado</a>
+        <button type="button" id="btnChangeStatus" class="btn btn-danger" data-id="{{ equipment.pk }}">
+            <i class="fas fa-sync"></i> Cambiar estado</button>
         <a href="{% url 'workshop:reception_receipt' equipment.pk %}" target="_blank" class="btn btn-outline-info">
             <i class="fas fa-print"></i> Comprobante de recepción</a>
         <a href="{% url 'workshop:reception_new' %}" class="btn btn-outline-info">
             <i class="fas fa-plus"></i> Registrar otro equipo</a>
     </div>
 </div>
+{% endblock %}
+
+{% block javascript %}
+{% include 'workshop/status_modal.html' %}
+<script>
+    $('#btnChangeStatus').on('click', function () {
+        openStatusModal($(this).data('id'), function () { window.location.reload(); });
+    });
+</script>
 {% endblock %}
