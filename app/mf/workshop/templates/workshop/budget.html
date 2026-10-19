@@ -6,10 +6,7 @@
 {% endblock %}
 
 {% block content %}
-<style>
-    .card-body p, .card-body td { overflow-wrap: anywhere; word-break: break-word; }
-    #bgResults { position: absolute; z-index: 1050; width: 100%; max-height: 260px; overflow-y: auto; }
-</style>
+{% include 'workshop/_budget_style.html' %}
 <div class="card card-default">
     <div class="card-header bg-info">
         <div class="d-flex justify-content-between align-items-center">
@@ -54,28 +51,7 @@
         {% elif is_final %}
         <div class="alert alert-warning">Este equipo ya fue entregado: no se le puede crear un presupuesto.</div>
         {% else %}
-        <div class="form-group position-relative">
-            <label for="bgSearch">Agregar producto o servicio (repuesto, mano de obra…)</label>
-            <input type="text" id="bgSearch" class="form-control" autocomplete="off"
-                   placeholder="Escriba al menos 2 letras del nombre, marca o código">
-            <div id="bgResults" class="list-group shadow d-none"></div>
-        </div>
-        <table class="table table-sm table-striped" id="bgTable">
-            <thead><tr><th>Producto / servicio</th><th style="width:120px" class="text-right">Cantidad</th>
-                <th class="text-right">Precio $</th><th class="text-right">Total $</th><th style="width:50px"></th></tr></thead>
-            <tbody></tbody>
-        </table>
-        <p id="bgEmpty" class="text-muted">Aún no hay líneas. Busque un producto para agregarlo.</p>
-        <div class="row justify-content-end">
-            <div class="col-md-4">
-                <p class="mb-1">Subtotal: <b>$ <span id="bgSubtotal">0.00</span></b></p>
-                <div class="form-group mb-1">
-                    <label for="bgDiscount" class="mb-0">Descuento $</label>
-                    <input type="number" id="bgDiscount" class="form-control" min="0" step="0.01" value="0">
-                </div>
-                <h4>Total: $ <span id="bgTotal">0.00</span></h4>
-            </div>
-        </div>
+        {% include 'workshop/_budget_form.html' %}
         {% endif %}
     </div>
     <div class="card-footer">
@@ -84,6 +60,12 @@
         {% if link %}
         <a href="{% url 'workshop:equipment_budget_pdf' equipment.pk %}" target="_blank" class="btn btn-success">
             <i class="fas fa-print"></i> Imprimir presupuesto (PDF)</a>
+        {% if edit_block %}
+        <span class="text-muted ml-2"><i class="fas fa-lock"></i> {{ edit_block }}</span>
+        {% else %}
+        <a href="{% url 'workshop:budget_edit' link.budget_id %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Editar presupuesto</a>
+        {% endif %}
         {% elif not is_final %}
         <button type="button" id="bgSave" class="btn btn-primary" data-id="{{ equipment.pk }}">
             <i class="fas fa-save"></i> Guardar presupuesto</button>

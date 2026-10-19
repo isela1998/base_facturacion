@@ -1,6 +1,7 @@
 // Presupuesto de un equipo: buscar productos, armar líneas y guardar.
 var bgLines = [];   // {id, name, price (texto con 2 decimales), quantity}
 var bgSaving = false;
+var bgEdit = null;  // {lines, discount, version} cuando se edita un presupuesto existente
 var bgTimer = null;
 
 function bgUrl() { return window.location.pathname; }
@@ -59,6 +60,14 @@ function bgSearch(term) {
 }
 
 $(function () {
+  var init = document.getElementById('bgInitial');
+  if (init) {
+    bgEdit = JSON.parse(init.textContent);
+    bgLines = bgEdit.lines;
+    $('#bgDiscount').val(bgEdit.discount);
+    bgRender();
+  }
+
   $('#bgSearch').on('input', function () {
     var term = $(this).val().trim();
     clearTimeout(bgTimer);
@@ -102,15 +111,16 @@ $(function () {
     $.ajax({
       url: bgUrl(), type: 'POST', dataType: 'json',
       data: {
-        action: 'save',
+        action: bgEdit ? 'update' : 'save',
+        version: bgEdit ? bgEdit.version : '',
         discount: $('#bgDiscount').val() || '0',
         lines: JSON.stringify(bgLines.map(function (l) { return { id: l.id, quantity: l.quantity }; })),
       },
     })
       .done(function (res) {
         if (res.error) { message_error(res.error); return; }
-        alertSweetSuccess('Presupuesto guardado');
-        setTimeout(function () { window.location.reload(); }, 900);
+        alertSweetSuccess(bgEdit ? 'Presupuesto actualizado' : 'Presupuesto guardado');
+        setTimeout(function () { if (bgEdit) { window.location.href = $('.card-footer a').attr('href'); } else { window.location.reload(); } }, 900);
       })
       .fail(function (xhr, status, err) { message_error(status + ': ' + err); })
       .always(function () { bgSaving = false; btn.prop('disabled', false); });
