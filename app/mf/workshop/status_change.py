@@ -43,8 +43,9 @@ def change_status(user, equipment_id, data):
         raise UserError('Nuevo estado: seleccione el estado al que pasa el equipo.')
 
     with transaction.atomic():
-        equipment = (ReceivedEquipment.objects.select_for_update()
-                     .select_related('current_status', 'technician').get(pk=equipment_id))
+        # Se bloquea SOLO la fila del equipo. No se usa select_related aquí: el técnico es opcional
+        # (LEFT JOIN) y PostgreSQL no permite FOR UPDATE sobre el lado nulable de un join.
+        equipment = ReceivedEquipment.objects.select_for_update().get(pk=equipment_id)
         current = equipment.current_status
 
         # Otra persona (u otra pestaña) pudo cambiarlo mientras este diálogo estaba abierto
