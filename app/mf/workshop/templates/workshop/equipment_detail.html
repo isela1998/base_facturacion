@@ -101,6 +101,8 @@
             <i class="fas fa-list"></i> Volver al listado</a>
         <button type="button" id="btnChangeStatus" class="btn btn-danger" data-id="{{ equipment.pk }}">
             <i class="fas fa-sync"></i> Cambiar estado</button>
+        <a href="{% url 'workshop:equipment_budget' equipment.pk %}" class="btn btn-primary">
+            <i class="fas fa-file-invoice-dollar"></i> Presupuesto</a>
         <a href="{% url 'workshop:reception_receipt' equipment.pk %}" target="_blank" class="btn btn-outline-info">
             <i class="fas fa-print"></i> Comprobante de recepción</a>
         <a href="{% url 'workshop:reception_new' %}" class="btn btn-outline-info">

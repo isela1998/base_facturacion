@@ -50,8 +50,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | 2. Recepción | **E3** Recepción del equipo | Ingreso, formulario por tipo, equipos anteriores, historial inicial | Pendiente |
 | | **E4** Comprobante de recepción | PDF | **Fusionada** (PR #5) |
 | | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **Fusionada** (PR #6) |
-| 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | **En prueba** |
-| 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | Pendiente |
+| 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | **Fusionada** (PR #7) |
+| 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | **En prueba** |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | Pendiente |
 | | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | Pendiente |
 | 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | Pendiente |
@@ -115,3 +115,12 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - **El servidor valida todo otra vez** (`mf/workshop/status_change.py`): bloquea la fila del equipo, comprueba que el estado que el usuario vio siga siendo el actual (si otra persona o pestaña ya lo cambió, avisa y no pisa nada; también cubre el doble clic), comprueba la regla, rechaza las entregas y guarda el estado y la línea de historial en **una sola transacción** (si falla el historial no cambia ni el estado ni el técnico).
 - Historial: cada línea guarda estado anterior, estado nuevo, comentario, usuario y fecha y hora automáticas. Si cambia el técnico se anota en la misma línea («Técnico: sin asignar → Nombre»).
 - El comentario se muestra siempre escapado (HTML como texto).
+
+## E7 — Presupuesto del equipo
+- Migración `workshop/0006`: tabla `EquipmentBudget` (equipo ↔ `Budget`, uno a uno; el presupuesto es `PROTECT`, así que no se puede borrar desde «Presupuestos» mientras pertenezca a un equipo). `Budget`/`DetBudget` no se modifican.
+- Botón **«Presupuesto»** en la ficha → `/taller/equipos/<id>/presupuesto/`. Sin presupuesto: se arma ahí (buscador de productos y servicios por nombre, marca o código; cantidad con hasta 2 decimales; descuento). Con presupuesto: se muestra y se imprime.
+- Lógica en `mf/workshop/budget.py`: el **servidor** toma el precio de cada producto (no confía en el navegador), usa la tasa del día (si no está configurada avisa), numera con el mismo candado y la misma serie que los presupuestos de ventas y guarda cabecera, líneas y vínculo en **una sola transacción**. Bloquea la fila del equipo: dos clics no crean dos presupuestos. No descuenta stock y no cambia el estado del equipo.
+- Rechaza: sin líneas, cantidad ≤ 0 / > 9999 / más de 2 decimales, producto repetido, inexistente o desactivado, más de 50 líneas, descuento negativo o mayor que el subtotal, equipo ya entregado o que ya tiene presupuesto.
+- Cliente del presupuesto = cliente del equipo. La nota del presupuesto lleva «Equipo N° …: tipo marca modelo».
+- PDF propio del taller (`.../presupuesto/pdf/`, acceso abierto como el resto del módulo) con la misma plantilla de los presupuestos de ventas. A esa plantilla solo se le agregó que muestre la **nota** en «Observaciones» (también aparece en los presupuestos de ventas que tengan nota).
+- Editar el presupuesto llega en la **E8**; facturarlo, en la **E9**.

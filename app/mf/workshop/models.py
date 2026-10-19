@@ -243,3 +243,22 @@ class EquipmentStatusHistory(models.Model):
         verbose_name = 'Historial de estado'
         verbose_name_plural = 'Historial de estados'
         ordering = ['id']
+
+
+class EquipmentBudget(models.Model):
+    """Presupuesto de un equipo. Reutiliza `crud.Budget`/`DetBudget` (no se modifican);
+    esta tabla solo los vincula. Un presupuesto por equipo."""
+    equipment = models.OneToOneField(
+        ReceivedEquipment, on_delete=models.CASCADE, related_name='budget_link', verbose_name='Equipo')
+    budget = models.OneToOneField(
+        'crud.Budget', on_delete=models.PROTECT, related_name='equipment_link', verbose_name='Presupuesto')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name='Creado por')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return 'Presupuesto {} del equipo {}'.format(self.budget_id, self.equipment_id)
+
+    class Meta:
+        verbose_name = 'Presupuesto de equipo'
+        verbose_name_plural = 'Presupuestos de equipos'
