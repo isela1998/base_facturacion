@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from mf.crud.functions import UserError
-from mf.workshop.models import EquipmentStatus, ReceivedEquipment
+from mf.workshop.models import EquipmentStatus, EquipmentStatusTransition, ReceivedEquipment
 
 MAX_ROWS = 1000   # el listado devuelve como máximo los más recientes; para ver otros hay que filtrar
 REPAIR_CODES = ('en_cola', 'en_proceso', 'en_espera_repuesto')
@@ -76,7 +76,14 @@ def kpis():
     )
 
 
-def serialize(e):
+def deliverable_statuses():
+    """Ids de los estados desde los que hoy existe alguna regla de entrega vigente."""
+    return set(EquipmentStatusTransition.objects.filter(
+        status=True, from_status__status=True, to_status__status=True, to_status__is_final_status=True,
+    ).exclude(delivery_result='').values_list('from_status_id', flat=True))
+
+
+def serialize(e, deliverable=frozenset()):
     entry = timezone.localtime(e.entry_date)
     return {
         'id': e.pk,
@@ -91,6 +98,8 @@ def serialize(e):
         'status': e.current_status.description,
         'detail_url': reverse('workshop:equipment_detail', args=[e.pk]),
         'receipt_url': reverse('workshop:reception_receipt', args=[e.pk]),
+        'can_deliver': e.current_status_id in deliverable and not e.current_status.is_final_status,
+        'delivery_note_url': reverse('workshop:delivery_note', args=[e.pk]) if e.current_status.is_final_status else '',
     }
 
 
@@ -98,5 +107,6 @@ def search(data):
     """Resultado del listado: filas (máx. MAX_ROWS), total que coincide y si se recortó."""
     qs = filter_equipment(data)
     total = qs.count()
-    rows = [serialize(e) for e in qs[:MAX_ROWS]]
+    deliverable = deliverable_statuses()
+    rows = [serialize(e, deliverable) for e in qs[:MAX_ROWS]]
     return {'rows': rows, 'total': total, 'truncated': total > MAX_ROWS, 'max_rows': MAX_ROWS}

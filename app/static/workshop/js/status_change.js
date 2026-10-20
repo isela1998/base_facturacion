@@ -29,7 +29,7 @@ function openStatusModal(equipmentId, onDone) {
       if (none) {
         $('#stNoOptions').text(eq.is_final
           ? 'Este equipo ya fue entregado: no admite más cambios de estado.'
-          : 'No hay cambios de estado disponibles desde «' + eq.status + '». La entrega al cliente se registra con la acción «Entregar», que se habilita en una etapa posterior.');
+          : 'No hay cambios de estado disponibles desde «' + eq.status + '». Si el equipo ya está listo para entregarse, use el botón «Entregar».');
       }
       $('#modalStatus').modal('show');
     })

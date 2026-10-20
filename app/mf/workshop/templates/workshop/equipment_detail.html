@@ -3,6 +3,7 @@
 
 {% block head %}
 <script src="{% static 'workshop/js/status_change.js' %}"></script>
+<script src="{% static 'workshop/js/delivery.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -80,6 +81,12 @@
             </div>
         </div>
         <hr>
+        {% if is_delivered %}
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i> Entregado el <b>{{ equipment.delivered_at|date:"d/m/Y h:i A" }}</b>
+            · Resultado: <b>{{ equipment.get_delivery_result_display }}</b>
+        </div>
+        {% endif %}
         <h5>Historial de estados</h5>
         <table class="table table-sm table-striped">
             <thead><tr><th>Fecha</th><th>Cambio</th><th>Comentario</th><th>Usuario</th></tr></thead>
@@ -101,6 +108,14 @@
             <i class="fas fa-list"></i> Volver al listado</a>
         <button type="button" id="btnChangeStatus" class="btn btn-danger" data-id="{{ equipment.pk }}">
             <i class="fas fa-sync"></i> Cambiar estado</button>
+        {% if can_deliver %}
+        <button type="button" id="btnDeliver" class="btn btn-warning" data-id="{{ equipment.pk }}">
+            <i class="fas fa-handshake"></i> Entregar</button>
+        {% endif %}
+        {% if is_delivered %}
+        <a href="{% url 'workshop:delivery_note' equipment.pk %}" target="_blank" class="btn btn-info">
+            <i class="fas fa-file-signature"></i> Nota de entrega</a>
+        {% endif %}
         <a href="{% url 'workshop:equipment_budget' equipment.pk %}" class="btn btn-primary">
             <i class="fas fa-file-invoice-dollar"></i> Presupuesto</a>
         <a href="{% url 'workshop:reception_receipt' equipment.pk %}" target="_blank" class="btn btn-outline-info">
@@ -113,7 +128,11 @@
 
 {% block javascript %}
 {% include 'workshop/status_modal.html' %}
+{% include 'workshop/delivery_modal.html' %}
 <script>
+    $('#btnDeliver').on('click', function () {
+        openDeliveryModal($(this).data('id'), function () { window.location.reload(); });
+    });
     $('#btnChangeStatus').on('click', function () {
         openStatusModal($(this).data('id'), function () { window.location.reload(); });
     });
