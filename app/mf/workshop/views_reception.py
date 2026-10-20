@@ -14,7 +14,7 @@ from xhtml2pdf import pisa
 from mf.crud.forms import ClientForm
 from mf.crud.functions import UserError, error_message, getCompanyData, log_error
 from mf.crud.models import Client
-from mf.workshop import reception
+from mf.workshop import delivery, reception
 from mf.workshop.mixins import WorkshopAccessMixin, WorkshopContextMixin
 from mf.workshop.models import ReceivedEquipment, Technician
 
@@ -91,6 +91,8 @@ class EquipmentDetailView(WorkshopAccessMixin, WorkshopContextMixin, TemplateVie
         context['components'] = [c for c in equipment.checks.all() if c.kind == 'COMPONENT']
         context['conditions'] = [c for c in equipment.checks.all() if c.kind == 'CONDITION']
         context['history'] = equipment.history.select_related('from_status', 'to_status', 'user')
+        context['is_delivered'] = equipment.current_status.is_final_status and bool(equipment.delivered_at)
+        context['can_deliver'] = (not equipment.current_status.is_final_status) and bool(delivery.delivery_rules(equipment))
         return context
 
 

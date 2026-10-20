@@ -1,0 +1,42 @@
+<!-- Diálogo «Entregar equipo»: lo usan el listado y la ficha -->
+<div class="modal fade" id="modalDelivery" tabindex="-1" aria-hidden="true">
+    <form id="deliveryForm" autocomplete="off">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><b><i class="fas fa-handshake"></i> Entregar equipo</b></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-1"><b id="dlEquipment"></b></p>
+                    <p class="text-muted mb-3" id="dlCustomer"></p>
+                    <p>Estado actual: <span id="dlCurrent" class="badge badge-info"></span></p>
+                    <div id="dlNoOptions" class="alert alert-info d-none"></div>
+                    <div id="dlFields">
+                        <div class="form-group">
+                            <label for="dlResult">Resultado de la entrega *</label>
+                            <select id="dlResult" name="delivery_result" class="form-control"></select>
+                        </div>
+                        <div id="dlInvoice" class="alert d-none"></div>
+                        <div class="alert alert-light border" id="dlAccessoriesBox">
+                            <b>Accesorios con los que ingresó (devolver al cliente):</b>
+                            <div id="dlAccessories" style="white-space: pre-line; overflow-wrap: anywhere;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="dlComments">Comentario</label>
+                            <textarea id="dlComments" name="comments" class="form-control" rows="3" maxlength="1000"
+                                placeholder="Opcional: observaciones de la entrega..."></textarea>
+                        </div>
+                        <p class="text-muted mb-0"><i class="fas fa-lock"></i> La entrega es definitiva: el equipo queda cerrado.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="dlSave" class="btn btn-outline-success btn-block">
+                        <i class="fas fa-check"></i> Registrar entrega</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

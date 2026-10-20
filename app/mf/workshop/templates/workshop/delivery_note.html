@@ -1,0 +1,100 @@
+{% load static %}{% load workshop_extras %}
+<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>Nota de entrega N° {{ equipment.pk }}</title>
+<style>
+    @page { size: letter; margin: 1.5cm; }
+    body { font-size: 12px; }
+    .img-logo { width: 120px; }
+    table { width: 100%; }
+    .title { font-size: 16px; font-weight: bold; text-align: center; padding: 6px; border: 1px solid black; }
+    .box { border: 1px solid #555; padding: 6px; }
+    .box-title { font-size: 11px; font-weight: bold; color: #333; border-bottom: 1px solid #999; padding-bottom: 2px; margin-bottom: 4px; }
+    .muted { color: #555; }
+    .sign { border-top: 1px solid black; text-align: center; padding-top: 3px; font-size: 11px; }
+</style>
+
+<body>
+    <table>
+        <tr>
+            <td style="width: 22%;">{% if icon %}<img src="{{ icon }}" class="img-logo">{% endif %}</td>
+            <td style="width: 78%;">
+                <span style="font-size: 16px;"><b>{{ comp.name|upper }}</b></span><br>
+                <span><b>R.I.F.:</b> {{ comp.nit }}</span><br>
+                <span><b>Domicilio fiscal:</b> {{ comp.address }}</span><br>
+                <span><b>Teléfono:</b> {{ comp.phone }} &nbsp;&nbsp; <b>Correo:</b> {{ comp.email }}</span>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <div class="title">NOTA DE ENTREGA DE EQUIPO &nbsp;&nbsp;·&nbsp;&nbsp; N° {{ equipment.pk }}</div>
+    <br>
+    <table>
+        <tr>
+            <td style="width: 50%;"><b>Fecha de entrega:</b> {{ equipment.delivered_at|date:"d/m/Y h:i A" }}</td>
+            <td style="width: 50%;"><b>Fecha de ingreso:</b> {{ equipment.entry_date|date:"d/m/Y h:i A" }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><b>Resultado:</b> {{ equipment.get_delivery_result_display }}</td>
+        </tr>
+    </table>
+    <br>
+    <table>
+        <tr>
+            <td style="width: 49%; vertical-align: top;">
+                <div class="box">
+                    <div class="box-title">CLIENTE</div>
+                    <b>{{ equipment.customer.names|upper|softwrap:20 }}</b><br>
+                    {{ equipment.customer.identity }}-{{ equipment.customer.ci|softwrap:20 }}<br>
+                    Teléfono: {{ equipment.customer.contact|softwrap:20 }}<br>
+                    <span class="muted">{{ equipment.customer.address|softwrap:20 }}</span>
+                </div>
+            </td>
+            <td style="width: 2%;"></td>
+            <td style="width: 49%; vertical-align: top;">
+                <div class="box">
+                    <div class="box-title">EQUIPO</div>
+                    <b>{{ equipment.equipment_type|softwrap:20 }}</b><br>
+                    Marca: {{ equipment.brand|softwrap:20 }}<br>
+                    Modelo: {{ equipment.model|softwrap:20 }}<br>
+                    {% if equipment.features %}<span class="muted">{{ equipment.features|softwrap:20|linebreaksbr }}</span>{% endif %}
+                </div>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <div class="box">
+        <div class="box-title">FALLA REPORTADA POR EL CLIENTE</div>
+        {{ equipment.reported_fault|softwrap:55|linebreaksbr }}
+    </div>
+    <br>
+    <div class="box">
+        <div class="box-title">ACCESORIOS QUE SE DEVUELVEN (los que ingresaron con el equipo)</div>
+        {% if equipment.accessories %}{{ equipment.accessories|softwrap:55|linebreaksbr }}{% else %}<span class="muted">Ninguno</span>{% endif %}
+    </div>
+    {% if sale or budget %}
+    <br>
+    <div class="box">
+        <div class="box-title">PRESUPUESTO Y FACTURA</div>
+        {% if budget %}Presupuesto N° {{ budget.budget_number }} &nbsp;·&nbsp; Total: $ {{ budget.total|floatformat:2 }}<br>{% endif %}
+        {% if sale %}Factura N° {{ sale.invoice_number }} &nbsp;·&nbsp; {{ sale.type_sale }}{% else %}<span class="muted">Sin factura vigente.</span>{% endif %}
+    </div>
+    {% endif %}
+    {% if entry.comments %}
+    <br>
+    <div class="box">
+        <div class="box-title">OBSERVACIONES DE LA ENTREGA</div>
+        {{ entry.comments|softwrap:55|linebreaksbr }}
+    </div>
+    {% endif %}
+    <br><br><br><br>
+    <table>
+        <tr>
+            <td style="width: 40%;"><div class="sign">Recibí conforme (cliente)</div></td>
+            <td style="width: 20%;"></td>
+            <td style="width: 40%;"><div class="sign">Entregado por: {{ entry.user.get_full_name|default:entry.user.username|softwrap:25 }}</div></td>
+        </tr>
+    </table>
+</body>
+</html>

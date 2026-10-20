@@ -20,7 +20,7 @@ def available_options(equipment):
     """Cambios que se pueden ofrecer hoy: las reglas vigentes que NO son una entrega.
 
     La entrega al cliente (estado final, con resultado, nota y regla de factura) se
-    registra en su propia pantalla en una etapa posterior.
+    registra en su propia pantalla («Entregar», `mf/workshop/delivery.py`).
     """
     return [t for t in allowed_transitions(equipment.current_status) if not t.to_status.is_final_status]
 
@@ -58,7 +58,7 @@ def change_status(user, equipment_id, data):
         if rule is None:
             raise UserError('Ese cambio de estado no está permitido desde «{}».'.format(current))
         if rule.to_status.is_final_status:
-            raise UserError('La entrega al cliente se registra con la acción «Entregar», que se habilita en una etapa posterior.')
+            raise UserError('La entrega al cliente se registra con el botón «Entregar».')
 
         note = []
         new_technician = equipment.technician
