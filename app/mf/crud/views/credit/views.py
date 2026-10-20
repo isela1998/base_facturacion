@@ -16,6 +16,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.models import Credit, DetCredit, DetSale, Method_pay
 from mf.crud.forms import DetCreditForm
 from mf.crud.functions import *
+from mf.workshop import origin as workshop_origin
 from django.db.models import Prefetch, Q
 
 import os
@@ -61,6 +62,8 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
+                # Origen: todas / generales / del taller (cada cliente puede tener una deuda de cada una)
+                scoped_credits = workshop_origin.filter_credit_rows(Credit.objects.all(), request.POST.get('origin', ''), prefix='')
                 dl = get_dollar()
                 dl_value = dl.get('dolar1')
                 all = int(request.POST['all'])
@@ -68,32 +71,31 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 
                 if all == 0:
                     if include == 0:
-                        for i in _credit_relations(Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end']).exclude(totalDebt__lte=0)):
+                        for i in _credit_relations(scoped_credits.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end']).exclude(totalDebt__lte=0)):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                     if include == 1:
-                        for i in _credit_relations(Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end'])):
+                        for i in _credit_relations(scoped_credits.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end'])):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                 if all == 1:
                     if include == 0:
-                        for i in _credit_relations(Credit.objects.filter(totalDebt__gt=0)):
+                        for i in _credit_relations(scoped_credits.filter(totalDebt__gt=0)):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                     if include == 1:
-                         for i in _credit_relations(Credit.objects.all()):
+                         for i in _credit_relations(scoped_credits):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                 # Cada cliente puede tener una deuda general y otra del taller: se rotulan
-                from mf.workshop import origin as workshop_origin
                 workshop_ids = workshop_origin.workshop_credit_ids()
                 for item in data:
                     item['workshop'] = item['id'] in workshop_ids
@@ -224,10 +226,13 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
     def link_callback(self, uri, rel):
         return resolve_pdf_uri(uri)
 
-    def getCredit(self, start, end):
+    def getCredit(self, start, end, origin='general', include_paid=False):
         data = []
         try:
-            allCredit = Credit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end)
+            allCredit = workshop_origin.filter_credit_rows(
+                Credit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end), origin, prefix='')
+            if not include_paid:
+                allCredit = allCredit.exclude(totalDebt__lte=0)   # igual que la pantalla: solo con deuda, salvo «Incluir pagados»
             for c in allCredit:
                 item = c.toJSON()
                 item['dateformat'] = c.last_credit_date.strftime('%d/%m/%Y')
@@ -241,7 +246,10 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
         try:
             template = get_template('credit/reportCredit.html')
 
-            allCredits = self.getCredit(self.kwargs['start'], self.kwargs['end'])
+            origin = self.kwargs.get('origin', 'general')
+            if origin not in workshop_origin.ORIGINS:
+                raise UserError('Tipo de reporte no válido.')
+            allCredits = self.getCredit(self.kwargs['start'], self.kwargs['end'], origin, include_paid=request.GET.get('include') == '1')
             quantity = 0
             total = 0
 
@@ -255,7 +263,9 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
             server_url = request.build_absolute_uri('/')
             dataCompany = getCompanyData()
             context = {
-                'day': self.kwargs['start'] + ' - ' + self.kwargs['end'],
+                'origin_title': ' DEL TALLER' if origin == 'taller' else '',
+                'day': 'TODAS LAS FECHAS' if (self.kwargs['start'], self.kwargs['end']) == ('2000-01-01', '2999-12-31')
+                       else self.kwargs['start'] + ' - ' + self.kwargs['end'],
                 'allCredits': allCredits,
                 'quantity': quantity,
                 'total': total,
