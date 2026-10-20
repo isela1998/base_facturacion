@@ -52,8 +52,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | | **E5** Listado | Listado con tarjetas, filtros y acciones (ver «Referencia de diseño»); la ficha básica ya viene de la E3 | **Fusionada** (PR #6) |
 | 3. Estados | **E6** Cambio de estado | Opciones válidas, validación en servidor, historial (todo menos la entrega) | **Fusionada** (PR #7) |
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | **Fusionada** (PR #8) |
-| | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | **En prueba** |
-| | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | Pendiente |
+| | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | **Fusionada** (PR #9) |
+| | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | **En prueba** |
 | 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | Pendiente |
 | 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | Pendiente |
 | | **E12** Créditos del taller | Filtros y dos reportes de créditos (**toca créditos**) | Pendiente |
@@ -133,3 +133,13 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - **Permisos:** los presupuestos de un equipo siguen la regla abierta del taller; los de ventas exigen el permiso `change_budget` del grupo (o ser superusuario), igual que el resto del sistema. Sin permiso: error 403.
 - Se registra en el log quién editó y los totales antes/después (no hay tabla de historial de presupuestos).
 - No toca el stock (solo la factura lo descuenta).
+
+## E9 — Facturar desde el presupuesto
+- Migración `workshop/0007`: tabla `BudgetSale` (presupuesto ↔ venta). La venta es única por vínculo; un presupuesto puede tener varios vínculos a lo largo del tiempo (si se anula la factura se vuelve a facturar), pero **solo uno vigente** (venta no anulada). «Facturado» no se guarda: se calcula (`invoicing.active_link`).
+- **Dónde se factura:** botón verde **Facturar** en el listado de presupuestos y en la pantalla del presupuesto del equipo. Abre la pantalla de venta de siempre con `?presupuesto=<id>` (`/panel/ventas/registrar/`). Aplica a cualquier presupuesto (global), con el permiso `add_sale` como siempre.
+- **Pantalla de venta en modo presupuesto:** cliente, líneas, cantidades, precios y descuento vienen del presupuesto y no se pueden cambiar (se cambian editando el presupuesto, E8); solo se elige el método de pago (contado o crédito). Aviso con los productos que **cambiaron de precio** (se factura al precio del presupuesto; la línea lleva una nota roja) y aviso de **stock insuficiente** (deshabilita «Registrar venta»; hay que ajustar el stock a mano, como se acordó). Al terminar vuelve al listado de presupuestos.
+- **Servidor (`addSale`, único cambio en lógica existente):** si llega `budget_id`, dentro de la **misma transacción** de la venta: bloquea el presupuesto, comprueba que no tenga factura vigente, **ignora** cliente/productos/total que mande el navegador y usa los del presupuesto, factura cada línea al **precio del presupuesto**, crea el vínculo y descuenta el stock. Si algo falla (stock, producto desactivado, cliente distinto…) no queda nada guardado. Dos facturaciones simultáneas del mismo presupuesto: solo una se registra (comprobado en PostgreSQL con dos hilos). Total en Bs con la tasa del día.
+- **Sin presupuesto, la venta funciona exactamente igual que antes** (precio actual del producto, totales del navegador).
+- **Bloqueos de la E8 completados:** un presupuesto con factura vigente no se edita (el equipo entregado sigue ganando como motivo) ni se puede borrar. Al **anular la factura** (flujo existente, repone stock) el presupuesto vuelve a poder editarse y facturarse.
+- Se puede facturar aunque el equipo ya esté entregado (no se bloqueó: la regla de la E10 exige la factura para «Reparado», pero no impide facturar después).
+- Cambios en código existente: `addSale` y `SaleCreateView` (modo presupuesto), `sale/create.html`, `sale/js/form.js` (líneas fijas, nota de precio, redirección), listado de presupuestos (`budget/views.py`, `budget/js/list.js`: factura vigente y botón Facturar).

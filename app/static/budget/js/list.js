@@ -65,6 +65,13 @@ function getData() {
         render: function (data, type, row) {
           let buttons =
             '<a data-title="Presupuesto" rel="pdfInvoice" class="btn btn-warning btn-smp btn-flat"><i class="fas text-dark fa-file-alt"></i></a> ';
+          if (row.invoice) {
+            buttons +=
+              '<span class="badge badge-success" data-title="Facturado">Factura ' + escapeHtml(row.invoice) + '</span> ';
+          } else {
+            buttons +=
+              '<a href="/panel/ventas/registrar/?presupuesto=' + row.id + '" data-title="Facturar" class="btn btn-success btn-smp btn-flat"><i class="fas text-dark fa-file-invoice-dollar"></i></a> ';
+          }
           buttons +=
             '<a href="/taller/presupuestos/' + row.id + '/editar/" data-title="Editar" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-edit"></i></a> ';
           buttons +=

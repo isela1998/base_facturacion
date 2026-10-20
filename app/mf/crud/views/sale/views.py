@@ -132,6 +132,18 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
+    def get(self, request, *args, **kwargs):
+        # ?presupuesto=<id>: pantalla de venta para facturar ese presupuesto
+        self.budget = None
+        if request.GET.get('presupuesto'):
+            from mf.workshop import invoicing
+            try:
+                self.budget = invoicing.check_can_invoice(request.GET['presupuesto'])
+            except UserError as e:
+                messages.error(request, str(e))
+                return HttpResponseRedirect(reverse_lazy('crud:budget_list'))
+        return super().get(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
         data = {}
         db = 'default'
@@ -334,6 +346,16 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         
         try:
             with transaction.atomic(using=db):
+                # Facturar un presupuesto: cliente, descuento, total, líneas y precios salen del
+                # presupuesto (bloqueado), no de lo que envíe el navegador.
+                budget_plan = None
+                if requestPOST.get('budget_id'):
+                    from mf.workshop import invoicing
+                    budget_plan = invoicing.plan_for(requestPOST['budget_id'])
+                    if clientId != budget_plan.client_id:
+                        raise UserError('El cliente de la venta no coincide con el del presupuesto.')
+                    sales = budget_plan.sales
+
                 sale = Sale()
                 dateHour = timezone.localtime(timezone.now())
                 
@@ -378,6 +400,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     sale.status = 1
                     
                 sale.save(using=db)
+
+                if budget_plan is not None:
+                    invoicing.link(budget_plan, sale, requestUser)
 
                 if saveCreditDetail:
                     try:
@@ -434,8 +459,10 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     det.sale_id = sale.id
                     det.prod_id = i['id']
                     det.quantity = cantidad_vendida
-                    det.price = Decimal(str(pw.price_dl))
-                    det.total = Decimal(str(pw.price_dl)) * cantidad_vendida
+                    # Con presupuesto se factura al precio acordado en él; sin presupuesto, al precio actual.
+                    price = budget_plan.prices[pw.pk] if budget_plan is not None else Decimal(str(pw.price_dl))
+                    det.price = price
+                    det.total = price * cantidad_vendida
                     det.rate = dl
                     det.save(using=db)
                     
@@ -490,6 +517,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['dl'] = get_dollar()
         context['det'] = []
         context['cli'] = []
+        if getattr(self, 'budget', None) is not None:
+            from mf.workshop import invoicing
+            context.update(invoicing.sale_context(self.budget))
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['events'] = get_events_today()

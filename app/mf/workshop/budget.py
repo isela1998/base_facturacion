@@ -137,12 +137,17 @@ def create_budget(user, equipment_id, lines, discount):
 def edit_block_reason(budget):
     """Motivo por el que el presupuesto NO se puede editar, o None si se puede.
 
-    Reglas: el equipo ya entregado gana sobre todo lo demás. La regla de la factura
-    vinculada no anulada se agrega en la E9, cuando existe el vínculo presupuesto–venta.
+    Reglas: el equipo ya entregado gana sobre todo lo demás; después, una factura vinculada
+    no anulada (si la factura se anula, el presupuesto vuelve a poder editarse).
     """
     link = EquipmentBudget.objects.select_related('equipment__current_status').filter(budget=budget).first()
     if link is not None and link.equipment.current_status.is_final_status:
         return 'El equipo ya fue entregado: su presupuesto no se puede modificar.'
+    from mf.workshop import invoicing
+    sale_link = invoicing.active_link(budget)
+    if sale_link is not None:
+        return 'Este presupuesto ya fue facturado (factura N° {}). Si se anula esa factura, podrá editarlo de nuevo.'.format(
+            sale_link.sale.invoice_number)
     return None
 
 

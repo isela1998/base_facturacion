@@ -20,8 +20,29 @@
     <input name="id" id="id" type="hidden" value="0">
     <input name="type_request" type="hidden" value="0">
     <input name="request" type="hidden" value="0">
+    {% if budget %}<input name="budget_id" type="hidden" value="{{ budget.pk }}">{% endif %}
     <div class="card card-primary">
         <div class="card-body">
+            {% if budget %}
+            <style>#tableProducts .bootstrap-touchspin button { display: none; }</style>
+            <div class="alert alert-info">
+                <b><i class="fas fa-file-invoice"></i> Facturando el presupuesto N° {{ budget.budget_number }}.</b>
+                Cliente, productos, cantidades y precios son los del presupuesto y no se pueden cambiar aquí;
+                solo elija el método de pago. Para modificarlos, edite el presupuesto.
+                {% if price_changes %}
+                <hr class="my-2">
+                <b>Hoy cambiaron de precio (se factura al precio del presupuesto):</b>
+                <ul class="mb-0">{% for t in price_changes %}<li>{{ t }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            {% if shortages %}
+            <div class="alert alert-danger">
+                <b>Stock insuficiente, no se puede registrar la venta todavía:</b>
+                <ul class="mb-0">{% for t in shortages %}<li>{{ t }}</li>{% endfor %}</ul>
+                Ajuste el stock en Productos y vuelva a abrir esta pantalla.
+            </div>
+            {% endif %}
+            {% endif %}
             <div class="row">
                 <div class="col-lg-7">
                     <div class="card text-dark">
@@ -141,7 +162,7 @@
                                 <div class="form-group">
                                     <select name="searchClient" id="searchClient" style="width: 100%;"
                                         class="form-control select2">
-                                        <option value="{{ cli.id }}">{{ cli.names }} {{ cli.ci }}</option>
+                                        <option value="{{ cli.id }}"{% if budget %} selected{% endif %}>{{ cli.names }} {{ cli.ci }}</option>
                                     </select>
                                 </div>
                                 <div id="cheksPayMethods" class="form-group">
@@ -406,6 +427,16 @@
 <script>
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};
+    {% if budget %}
+    // Facturar un presupuesto: todo viene del presupuesto (el servidor lo vuelve a tomar de él)
+    window.BUDGET_MODE = true;
+    $('input[name="discount"]').val('{{ budget_discount }}').prop('readonly', true);
+    $(function () { $('#description').val('Presupuesto N° {{ budget.budget_number }}'); });
+    $('#new_client, #budget, .btnAdd').hide();
+    $('#searchClient').next('.select2-container').css('pointer-events', 'none');
+    $('select[name="search"]').closest('.form-group').hide();
+    {% if shortages %}$('#sale').prop('disabled', true);{% endif %}
+    {% endif %}
     sales.list();
 
     $('#form-control-sede').on('change', function () {
