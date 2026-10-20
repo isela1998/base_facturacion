@@ -74,7 +74,7 @@
     <table>
         <thead>
             <tr>
-                <th style="font-size: 14px; text-align: left;">RESUMEN DE VENTAS {{ day }} </th>
+                <th style="font-size: 14px; text-align: left;">RESUMEN DE VENTAS{{ origin_title }} {{ day }} </th>
             </tr>
         </thead>
     </table><br><br>
@@ -117,6 +117,7 @@
             </tr>
         </tbody>
     </table><br>
+    {% if show_movements %}
     <br><span style="font-size: 12px; font-weight: 600; text-align: left;">2. DETALLE DE MOVIMIENTOS DE CAJA</span><br>
     <table id="invoice">
         <thead>
@@ -161,6 +162,10 @@
         </tr>
     </tbody>
     </table><br>
+    {% else %}
+    <br><span style="font-size: 12px; font-weight: 600; text-align: left;">2. MOVIMIENTOS DE CAJA</span><br>
+    <span style="font-size: 12px;">Los movimientos de caja manuales solo se incluyen en el reporte general de ventas.</span><br><br>
+    {% endif %}
     <span style="font-size: 12px; font-weight: 600; text-align: left;">3. CONCILIACIÓN POR MÉTODO DE PAGO</span><br>
     <table id="invoice" style="width: 100%; border-collapse: collapse; margin-top: 5px;">
         <thead>

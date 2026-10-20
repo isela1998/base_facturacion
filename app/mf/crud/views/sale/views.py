@@ -53,8 +53,12 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2').prefetch_related(
                     Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
                 )
-                for i in sales_qs:
+                from mf.workshop import origin as workshop_origin
+                sales_list = list(workshop_origin.filter_sales(sales_qs, request.POST.get('origin', '')))
+                workshop_ids = workshop_origin.workshop_sale_ids(i.pk for i in sales_list)
+                for i in sales_list:
                     item = i.toJSON()
+                    item['workshop'] = i.pk in workshop_ids
                     if(i.status == 0):
                         css = 'badge badge-success text-dark pointer-1'
                         status = 'Pagada'
@@ -405,8 +409,12 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     invoicing.link(budget_plan, sale, requestUser)
 
                 if saveCreditDetail:
+                    # Cada cliente tiene una deuda general y, aparte, una del taller (las ventas
+                    # de presupuestos de equipos): así los abonos quedan atribuidos a una u otra.
+                    from mf.workshop import invoicing as workshop_invoicing
+                    is_workshop = budget_plan is not None and budget_plan.workshop
                     try:
-                        updateCredit = Credit.objects.using(db).get(client__id=clientId)
+                        updateCredit = workshop_invoicing.credits(is_workshop).using(db).get(client__id=clientId)
                         updateCredit.last_credit_date = datejoined
                         updateCredit.datehour = sale.datehour
                         updateCredit.totalDebt = Decimal(str(updateCredit.totalDebt)) + total
@@ -419,6 +427,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                         newCredit.datehour = sale.datehour
                         newCredit.totalDebt = total
                         newCredit.save(using=db)
+                        if is_workshop:
+                            workshop_invoicing.mark_credit(newCredit)
                         credit_id = newCredit.id
 
                     newDet = DetCredit()
@@ -564,20 +574,23 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:sale_list'))
 
+from mf.workshop import origin as workshop_origin   # noqa: E402  (módulo del taller; no importa vistas de ventas)
+
+
 class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     permission_required = 'add_sale'
 
     def link_callback(self, uri, rel):
         return resolve_pdf_uri(uri)
 
-    def getByPayMethod(self, start, end, exchange_rate=1.0):
+    def getByPayMethod(self, start, end, exchange_rate=1.0, origin='general'):
         data = []
         grand_total_usd = 0.0 
         
         try:
             # Traemos las consultas nativas (filtramos una sola vez para velocidad)
-            sales = Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2)
-            credits = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2)
+            sales = workshop_origin.filter_sales(Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2), origin)
+            credits = workshop_origin.filter_credit_rows(DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2), origin)
             
             for m in Method_pay.objects.all().exclude(pk=1):
                 idMethodPay = m.id
@@ -620,6 +633,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     method_pay_id=idMethodPay, 
                     status=1
                 )
+                if origin != 'general':
+                    movements = movements.none()   # los movimientos de caja manuales solo van en el reporte general
                 for mov in movements:
                     quantity += 1  # Suma operación movimiento manual
                     if mov.tipo == 'INGRESO':
@@ -657,14 +672,14 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
 
         return data, round(grand_total_usd, 2)
 
-    def getByTypeSales(self, start, end, exchange_rate):
+    def getByTypeSales(self, start, end, exchange_rate, origin='general'):
         data = {}
         cash = credit = payments = 0
         acumulado_usd = acumulado_bs = totalCredit = totalPayments = 0.0
 
         try:
-            allPayments = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2)
-            allSales = Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2)
+            allPayments = workshop_origin.filter_credit_rows(DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2), origin)
+            allSales = workshop_origin.filter_sales(Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2), origin)
             
             for a in allSales:
                 if a.type_sale == 'Al Contado':
@@ -702,10 +717,10 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             
         return data
 
-    def getDiscountSales(self, start, end):
+    def getDiscountSales(self, start, end, origin='general'):
         data = []
         try:
-            sales = Sale.objects.filter(datejoined__gte=start, datejoined__lte=end, discount__gt=0).exclude(status=2)
+            sales = workshop_origin.filter_sales(Sale.objects.filter(datejoined__gte=start, datejoined__lte=end, discount__gt=0).exclude(status=2), origin)
             for s in sales:
                 info = {
                     'date': s.datejoined.strftime('%d/%m/%Y'),
@@ -718,10 +733,10 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             logger.exception('[%s] error armando datos del reporte', __name__)
         return data
 
-    def getPayments(self, start, end):
+    def getPayments(self, start, end, origin='general'):
         data = []
         try:
-            allPayment = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end, operation='-').exclude(status=0).exclude(status=2)
+            allPayment = workshop_origin.filter_credit_rows(DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end, operation='-').exclude(status=0).exclude(status=2), origin)
             for p in allPayment:
                 quantity = 0
                 quantityBs = 0
@@ -816,12 +831,12 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             logger.exception('[%s] error generando reporte de movimientos de caja', __name__)
             return {'movements': [], 'totals': {}}
     
-    def getByProducts(self, start, end):
+    def getByProducts(self, start, end, origin='general'):
         data = []
         try:
-            allSales = DetSale.objects.filter(
+            allSales = workshop_origin.filter_sales(DetSale.objects.filter(
                 sale__datejoined__gte=start, sale__datejoined__lte=end
-            ).exclude(sale__status=2).select_related('prod__type_product')
+            ).exclude(sale__status=2).select_related('prod__type_product'), origin, prefix='sale__')
 
             # Una sola pasada: acumula por código de producto (en orden de aparición)
             acc = {}
@@ -865,16 +880,23 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             dolar = Dolar.objects.get(pk=1)
             dl = float(dolar.dolar)
 
-            if self.kwargs['type'] == 1: 
+            # Tipos: 1 ventas y 2 productos (generales, sin el taller); 3 ventas y 4 productos del taller
+            if self.kwargs['type'] not in (1, 2, 3, 4):
+                raise UserError('Tipo de reporte no válido.')
+            origin = 'taller' if self.kwargs['type'] in (3, 4) else 'general'
+            origin_title = ' DEL TALLER' if origin == 'taller' else ''
+            is_products = self.kwargs['type'] in (2, 4)
+            if not is_products:
                 template = get_template('sale/reportSales.html')
-                payMethod, grand_total = self.getByPayMethod(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl)
-                typeSales = self.getByTypeSales(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl)
-                discountSales = self.getDiscountSales(self.kwargs['start'], self.kwargs['end'])
-                payments = self.getPayments(self.kwargs['start'], self.kwargs['end'])
-                movements = self.getCashMovements(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl)
-            elif self.kwargs['type'] == 2:
+                payMethod, grand_total = self.getByPayMethod(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl, origin=origin)
+                typeSales = self.getByTypeSales(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl, origin=origin)
+                discountSales = self.getDiscountSales(self.kwargs['start'], self.kwargs['end'], origin=origin)
+                payments = self.getPayments(self.kwargs['start'], self.kwargs['end'], origin=origin)
+                if origin == 'general':
+                    movements = self.getCashMovements(self.kwargs['start'], self.kwargs['end'], exchange_rate=dl)
+            else:
                 template = get_template('sale/reportProducts.html')
-                byProducts = self.getByProducts(self.kwargs['start'], self.kwargs['end'])
+                byProducts = self.getByProducts(self.kwargs['start'], self.kwargs['end'], origin=origin)
 
             totals = 0
             totalsBs = 0
@@ -922,8 +944,9 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
 
             server_url = request.build_absolute_uri('/')
             dataCompany = getCompanyData()
-            if self.kwargs['type'] == 2:
+            if is_products:
                 context = {
+                    'origin_title': origin_title,
                     'day': self.kwargs['start'] + ' - ' + self.kwargs['end'],
                     'byProducts': byProducts,
                     'totalProducts': totalProducts,
@@ -934,6 +957,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 }
             else:
                 context = {
+                    'origin_title': origin_title,
+                    'show_movements': origin == 'general',
                     'day': self.kwargs['start'] + ' - ' + self.kwargs['end'],
                     'detTypeSales': typeSales,
                     'payMethod': payMethod,

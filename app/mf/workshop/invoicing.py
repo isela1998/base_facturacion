@@ -11,14 +11,14 @@ from collections import namedtuple
 from decimal import Decimal
 
 from mf.crud.functions import UserError
-from mf.crud.models import Budget, Product
-from mf.workshop.models import BudgetSale
+from mf.crud.models import Budget, Credit, Product
+from mf.workshop.models import BudgetSale, EquipmentBudget, WorkshopCredit
 
 logger = logging.getLogger(__name__)
 
 STATUS_ANNULLED = 2   # Sale.status de una venta anulada
 
-Plan = namedtuple('Plan', 'budget client_id sales prices')
+Plan = namedtuple('Plan', 'budget client_id sales prices workshop')
 
 
 def active_link(budget):
@@ -69,7 +69,18 @@ def plan_for(budget_id):
         'discount': budget.discount, 'total': budget.total,
         'products': [{'id': d.prod_id, 'quantity': d.quantity} for d in details],
     }
-    return Plan(budget, budget.client_id, sales, {d.prod_id: d.price for d in details})
+    workshop = EquipmentBudget.objects.filter(budget=budget).exists()
+    return Plan(budget, budget.client_id, sales, {d.prod_id: d.price for d in details}, workshop)
+
+
+def credits(workshop):
+    """Deudas del taller (`workshop=True`) o generales (`False`). Cada cliente puede tener una de cada."""
+    return Credit.objects.filter(workshop_credit__isnull=not workshop)
+
+
+def mark_credit(credit):
+    """Marca una deuda recién creada como del taller."""
+    WorkshopCredit.objects.create(credit=credit)
 
 
 def link(plan, sale, user):

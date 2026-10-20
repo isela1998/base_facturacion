@@ -54,8 +54,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | 4. Presupuesto y factura | **E7** Presupuesto del equipo | Crear desde la ficha, vinculado a cliente y equipo, PDF | **Fusionada** (PR #8) |
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | **Fusionada** (PR #9) |
 | | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | **Fusionada** (PR #10) |
-| 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | **En prueba** |
-| 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | Pendiente |
+| 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | **Fusionada** (PR #11) |
+| 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | **En prueba** |
 | | **E12** Créditos del taller | Filtros y dos reportes de créditos (**toca créditos**) | Pendiente |
 | 7. Cierre | **E13** Permisos y revisión final | Permisos abiertos, revisión con criterios de la auditoría, guía de despliegue | Pendiente |
 
@@ -153,3 +153,13 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - La ficha muestra «Entregado el … · Resultado: …». La tarjeta «Entregados en el mes» del listado ya cuenta las entregas.
 - Los mensajes del cambio de estado que anunciaban esta etapa ahora apuntan al botón «Entregar».
 - **Pendiente de decisión (no se tocó):** si después de entregar como «Reparado» se **anula** la factura desde Ventas, el equipo sigue entregado (la nota de entrega dice «Sin factura vigente»). Bloquear esa anulación afectaría el flujo existente de ventas.
+
+## E11 — Ventas del taller y reportes separados
+- Migración `workshop/0008`: tabla `WorkshopCredit` (marca una deuda `Credit` como del taller). **Decisión del usuario: deuda aparte para el taller.** Un cliente puede tener una deuda general y, aparte, una del taller; los abonos se registran sobre una u otra, así que cada reporte sale exacto. Las deudas que no están marcadas son generales (todas las existentes siguen igual).
+- **Origen de una venta:** es del taller si está vinculada a un presupuesto que pertenece a un equipo (`mf/workshop/origin.py`, única fuente). Origen de una deuda: marcada en `WorkshopCredit`.
+- **`addSale` (crédito):** al facturar a crédito un presupuesto de equipo se usa (o se crea) la deuda **del taller** del cliente; cualquier otra venta a crédito sigue usando la deuda **general**. Anular una venta a crédito del taller descuenta de su propia deuda (por el flujo existente).
+- **Listado de ventas:** selector **Origen** (Todas / Generales / Del taller) junto a las fechas y marca **«Taller»** al lado del número de factura.
+- **Reportes** (`SalesPdfView`, el mismo código con un parámetro de origen): `ventas/reporte/pdf/1` ventas generales (sin el taller) · `2` productos generales · **`3` ventas del taller · `4` productos del taller**. Cuatro botones en el listado de ventas (los del taller en amarillo). Cada reporte filtra ventas, abonos (por la deuda a la que se abonó), descuentos, tipos de venta y conciliación por método de pago. Los **movimientos de caja manuales solo van en el general** (el del taller lo indica con una nota). Los títulos del taller dicen «DEL TALLER». Un tipo de reporte no válido vuelve al listado.
+- **Listado de créditos:** la deuda del taller lleva la marca «Taller» junto al cliente (los filtros y los reportes de créditos, con sus dos botones, llegan en la **E12**).
+- Cambios en código existente: `addSale` (qué deuda usar), `SaleListView` (filtro y marca), `SalesPdfView` (origen), plantillas `sale/list.html`, `sale/reportSales.html`, `sale/reportProducts.html`, `sale/js/list.js`, `credit/views.py` y `credit/js/list.js` (marca).
+- Sin cambios (a propósito): el tablero de inicio y el margen de ganancia siguen contando todas las ventas juntas.

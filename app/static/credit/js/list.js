@@ -53,6 +53,7 @@ function getData(start, end, all, include) {
         targets: [-4],
         render: function (data, type, row) {
           let client = `<i>${escapeHtml(data.names)} (${escapeHtml(data.ci)}) ${escapeHtml(data.contact)}</i>`;
+          if (row.workshop) client += ' <span class="badge badge-warning text-dark">Taller</span>';
           return client;
         },
       },

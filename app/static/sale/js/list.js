@@ -72,6 +72,7 @@ function getData(start, end) {
         action: 'searchdata',
         start: start,
         end: end,
+        origin: $('#input-origin').val() || '',
       },
       dataSrc: '',
     },
@@ -98,6 +99,13 @@ function getData(start, end) {
         targets: [-6, -7],
         orderable: true,
         class: 'text-center',
+      },
+      {
+        targets: [-6],
+        render: function (data, type, row) {
+          if (type !== 'display') return data;
+          return escapeHtml(data) + (row.workshop ? ' <span class="badge badge-warning text-dark">Taller</span>' : '');
+        },
       },
       {
         targets: [-5],
@@ -172,6 +180,18 @@ $(function () {
     let end = $('input[name="input-date-2"]').val();
     window.open(`/panel/ventas/reporte/pdf/2/${start}/${end}/`);
   });
+
+  $('.btn-report-sales-workshop').on('click', function () {
+    let start = $('input[name="input-date"]').val();
+    let end = $('input[name="input-date-2"]').val();
+    window.open(`/panel/ventas/reporte/pdf/3/${start}/${end}/`);
+  });
+
+  $('.btn-report-product-workshop').on('click', function () {
+    let start = $('input[name="input-date"]').val();
+    let end = $('input[name="input-date-2"]').val();
+    window.open(`/panel/ventas/reporte/pdf/4/${start}/${end}/`);
+  });
 });
 
 $(function () {
@@ -202,7 +222,7 @@ $(function () {
     locale: 'es',
   });
 
-  $('#input-date, #input-date-2').on('change', function () {
+  $('#input-date, #input-date-2, #input-origin').on('change', function () {
     let start = $('input[name="input-date"]').val();
     let end = $('input[name="input-date-2"]').val();
     getData(start, end);
