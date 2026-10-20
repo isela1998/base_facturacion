@@ -74,6 +74,7 @@ function ejecutarEnvioVenta(formElement, btnSubmit) {
       function (response) {
         alertSweetSuccess('Venta registrada con Éxito');
         setTimeout(function () {
+            if (window.BUDGET_MODE) { window.location.href = '/panel/presupuesto/listado/'; return; }
             window.location.reload();
             location.href = '#top';
         }, 1500);
@@ -156,7 +157,8 @@ var sales = {
           class: 'text-left tdLarger',
           orderable: false,
           render: function (data, type, row, meta) {
-            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})</span>`;
+            let priceNote = row.price_note ? `<br><small class="text-danger">${escapeHtml(row.price_note)}</small>` : '';
+            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})</span>${priceNote}`;
           },
         },
         {
@@ -182,6 +184,11 @@ var sales = {
       ],
       rowCallback(row, data, displayNum, displayIndex, dataIndex) {
         const $input = $(row).find('input[name="quantity"]');
+        if (window.BUDGET_MODE) {
+          // Presupuesto: líneas y cantidades fijas (se cambian editando el presupuesto)
+          $(row).find('a[rel="remove"]').remove();
+          $input.prop('readonly', true).css('pointer-events', 'none');
+        }
         const maxVal = parseFloat(data.initial) || 0; 
         const product = $(row).find('span.product-name').text().trim();
 

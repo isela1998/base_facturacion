@@ -12,7 +12,7 @@ from xhtml2pdf import pisa
 
 from mf.crud.functions import UserError, ValidatePermissions, error_message, getCompanyData, log_error
 from mf.crud.models import Budget
-from mf.workshop import budget
+from mf.workshop import budget, invoicing
 from mf.workshop.mixins import WorkshopAccessMixin, WorkshopContextMixin
 from mf.workshop.models import EquipmentBudget, ReceivedEquipment
 from mf.workshop.views_reception import ReceptionReceiptPdfView
@@ -61,6 +61,7 @@ class EquipmentBudgetView(WorkshopAccessMixin, WorkshopContextMixin, TemplateVie
         context['details'] = link.budget.detbudget_set.select_related('prod') if link else []
         context['is_final'] = equipment.current_status.is_final_status
         context['edit_block'] = budget.edit_block_reason(link.budget) if link else None
+        context['invoice_link'] = invoicing.active_link(link.budget) if link else None
         return context
 
 

@@ -46,8 +46,11 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 budgets_qs = Budget.objects.using(db).select_related('client').prefetch_related(
                     Prefetch('detbudget_set', queryset=DetBudget.objects.select_related('prod__category', 'prod__type_product'))
                 )
+                from mf.workshop import invoicing
+                invoices = invoicing.active_invoices(Budget.objects.using(db).values_list('pk', flat=True))
                 for i in budgets_qs:
                     item = i.toJSON()
+                    item['invoice'] = invoices.get(i.pk, '')   # N° de la factura vigente, si ya se facturó
                     data.append(item)
             elif action == 'delete':
                 require_perm(request.user, 'delete_budget')

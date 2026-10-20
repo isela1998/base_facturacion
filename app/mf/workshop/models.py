@@ -262,3 +262,23 @@ class EquipmentBudget(models.Model):
     class Meta:
         verbose_name = 'Presupuesto de equipo'
         verbose_name_plural = 'Presupuestos de equipos'
+
+
+class BudgetSale(models.Model):
+    """Vínculo entre un presupuesto y la venta (factura) generada a partir de él.
+
+    Un presupuesto puede tener varias ventas a lo largo del tiempo (si se anula la factura se puede
+    volver a facturar), pero solo UNA no anulada a la vez; eso se garantiza bloqueando el presupuesto
+    al facturar. «Facturado» no se guarda: se calcula (venta vinculada con estado distinto de anulada)."""
+    budget = models.ForeignKey('crud.Budget', on_delete=models.PROTECT, related_name='sale_links', verbose_name='Presupuesto')
+    sale = models.OneToOneField('crud.Sale', on_delete=models.PROTECT, related_name='budget_link', verbose_name='Venta')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', verbose_name='Facturado por')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return 'Presupuesto {} → venta {}'.format(self.budget_id, self.sale_id)
+
+    class Meta:
+        verbose_name = 'Factura de presupuesto'
+        verbose_name_plural = 'Facturas de presupuestos'

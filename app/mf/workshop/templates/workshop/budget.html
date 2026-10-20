@@ -60,6 +60,13 @@
         {% if link %}
         <a href="{% url 'workshop:equipment_budget_pdf' equipment.pk %}" target="_blank" class="btn btn-success">
             <i class="fas fa-print"></i> Imprimir presupuesto (PDF)</a>
+        {% if invoice_link %}
+        <a href="{% url 'crud:sale_list' %}" class="btn btn-outline-success disabled" tabindex="-1">
+            <i class="fas fa-check"></i> Facturado · factura N° {{ invoice_link.sale.invoice_number }}</a>
+        {% else %}
+        <a href="{% url 'crud:sale_create' %}?presupuesto={{ link.budget_id }}" class="btn btn-success">
+            <i class="fas fa-file-invoice-dollar"></i> Facturar</a>
+        {% endif %}
         {% if edit_block %}
         <span class="text-muted ml-2"><i class="fas fa-lock"></i> {{ edit_block }}</span>
         {% else %}
