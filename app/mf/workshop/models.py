@@ -282,3 +282,18 @@ class BudgetSale(models.Model):
     class Meta:
         verbose_name = 'Factura de presupuesto'
         verbose_name_plural = 'Facturas de presupuestos'
+
+
+class WorkshopCredit(models.Model):
+    """Marca una deuda (`crud.Credit`) como del taller. Un cliente puede tener una deuda general y,
+    aparte, una del taller: así los abonos quedan atribuidos a una u otra y los reportes salen exactos.
+    Las deudas que no están aquí son generales (todas las anteriores al módulo de taller)."""
+    credit = models.OneToOneField('crud.Credit', on_delete=models.PROTECT, related_name='workshop_credit', verbose_name='Deuda')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return 'Deuda del taller {}'.format(self.credit_id)
+
+    class Meta:
+        verbose_name = 'Deuda del taller'
+        verbose_name_plural = 'Deudas del taller'

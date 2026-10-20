@@ -13,6 +13,11 @@
 <div class="d-flex flex-nowrap">
     <input type="date" class="form-control" name="input-date" id="input-date">
     <input type="date" class="form-control" name="input-date-2" id="input-date-2">
+    <select class="form-control" name="input-origin" id="input-origin" title="Origen de las ventas">
+        <option value="">Todas</option>
+        <option value="general">Generales</option>
+        <option value="taller">Del taller</option>
+    </select>
 </div>
 {% endblock %}
 
@@ -39,6 +44,12 @@
 
 <a href="#" class="btn btn-outline-info btn-report-product">
     <i class="fas fa-boxes"></i> <span> Generar reporte de productos</span></a>
+
+<a href="#" class="btn btn-outline-warning btn-report-sales-workshop">
+    <i class="fas fa-file-alt"></i> <span> Generar reporte de ventas del taller</span></a>
+
+<a href="#" class="btn btn-outline-warning btn-report-product-workshop">
+    <i class="fas fa-boxes"></i> <span> Generar reporte de productos del taller</span></a>
 {% endblock %}
 
 {% block javascript %}

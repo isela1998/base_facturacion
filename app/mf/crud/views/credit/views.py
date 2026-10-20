@@ -92,6 +92,11 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
+                # Cada cliente puede tener una deuda general y otra del taller: se rotulan
+                from mf.workshop import origin as workshop_origin
+                workshop_ids = workshop_origin.workshop_credit_ids()
+                for item in data:
+                    item['workshop'] = item['id'] in workshop_ids
             elif action == 'searchdata2':
                 data = []
                 for i in _det_credit_relations(DetCredit.objects.filter(credit__id=request.POST['id']).exclude(status=0)):
