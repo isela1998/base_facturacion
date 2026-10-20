@@ -48,6 +48,7 @@ urlpatterns = [
     # Credit
     path('ventas/creditos/', CreditListView.as_view(), name='credit_list'),
     path('ventas/creditos/reporte/pdf/<str:start>/<str:end>/', CreditReportPdfView.as_view(), name='reportCredits'),
+    path('ventas/creditos/reporte/pdf/<str:origin>/<str:start>/<str:end>/', CreditReportPdfView.as_view(), name='reportCreditsOrigin'),
     # Debt
     path('cuentas/pagar/', DebtListView.as_view(), name='debt_list'),
     path('cuentas/pagar/reporte/pdf/<str:start>/<str:end>/', DebtReportPdfView.as_view(), name='reportDebts'),

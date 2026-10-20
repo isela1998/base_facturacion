@@ -55,8 +55,8 @@ Documento de seguimiento. Se actualiza al cerrar cada etapa. Reemplaza al módul
 | | **E8** Editar presupuesto | Función global con sus bloqueos (**toca código existente**) | **Fusionada** (PR #9) |
 | | **E9** Facturar desde el presupuesto | Botón, precios del presupuesto, vínculo atómico (**toca `addSale`**) | **Fusionada** (PR #10) |
 | 5. Entrega | **E10** Entrega | Resultado, regla de factura, nota de entrega PDF | **Fusionada** (PR #11) |
-| 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | **En prueba** |
-| | **E12** Créditos del taller | Filtros y dos reportes de créditos (**toca créditos**) | Pendiente |
+| 6. Reportes | **E11** Ventas del taller | Filtro de origen, dos reportes de ventas y dos de productos (**toca ventas**) | **Fusionada** (PR #12) |
+| | **E12** Créditos del taller | Filtros y dos reportes de créditos (**toca créditos**) | **En prueba** |
 | 7. Cierre | **E13** Permisos y revisión final | Permisos abiertos, revisión con criterios de la auditoría, guía de despliegue | Pendiente |
 
 ## E1 — Catálogos (esta etapa)
@@ -163,3 +163,9 @@ Imagen: `docs/taller/referencia_listado_equipos.png` (maqueta aportada por el us
 - **Listado de créditos:** la deuda del taller lleva la marca «Taller» junto al cliente (los filtros y los reportes de créditos, con sus dos botones, llegan en la **E12**).
 - Cambios en código existente: `addSale` (qué deuda usar), `SaleListView` (filtro y marca), `SalesPdfView` (origen), plantillas `sale/list.html`, `sale/reportSales.html`, `sale/reportProducts.html`, `sale/js/list.js`, `credit/views.py` y `credit/js/list.js` (marca).
 - Sin cambios (a propósito): el tablero de inicio y el margen de ganancia siguen contando todas las ventas juntas.
+
+## E12 — Créditos del taller
+- Sin migraciones (la deuda aparte del taller se creó en la E11).
+- **Filtro de origen** en la pantalla de créditos (Todas / Generales / Del taller) junto a «Todas las fechas» e «Incluir pagados». Un cliente con deuda general y deuda del taller aparece en dos filas; la del taller lleva la marca «Taller». El modal de abono dice **«(deuda del taller)»** cuando corresponde, y cada abono se aplica a la deuda de la fila elegida (por eso los reportes de ventas separan bien los abonos).
+- **Dos botones de reporte** (se volvió a habilitar el que estaba comentado): «Generar reporte de ventas a crédito» (general) y «Generar reporte de créditos del taller». Rutas `ventas/creditos/reporte/pdf/<general|taller>/<desde>/<hasta>/` (la ruta antigua sin origen sigue funcionando como general). El reporte respeta **«Incluir pagados»** (sin marcar, solo deudas con saldo, igual que la pantalla) y **«Todas las fechas»** (título «TODAS LAS FECHAS»). El del taller dice «DEL TALLER». Un origen no válido vuelve al listado.
+- Cambios en código existente: `credit/views.py` (filtro y reporte por origen), `crud/urls.py` (ruta nueva), `credit/list.html`, `credit/reportCredit.html`, `credit/js/list.js`.

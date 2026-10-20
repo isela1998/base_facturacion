@@ -26,6 +26,7 @@ function getData(start, end, all, include) {
         end: end,
         all: all,
         include: include,
+        origin: $('#input-origin').val() || '',
       },
       dataSrc: '',
     },
@@ -228,10 +229,18 @@ $(function () {
 });
 
 $(function () {
+  // «Todas las fechas» marcado: el reporte abarca todo el historial
+  function reportRange() {
+    if (gettAll()) return ['2000-01-01', '2999-12-31'];
+    return [$('input[name="input-date"]').val(), $('input[name="input-date-2"]').val()];
+  }
   $('.btn-report-credit').on('click', function () {
-    let start = $('input[name="input-date"]').val();
-    let end = $('input[name="input-date-2"]').val();
-    window.open(`/panel/ventas/creditos/reporte/pdf/${start}/${end}/`);
+    let r = reportRange();
+    window.open(`/panel/ventas/creditos/reporte/pdf/general/${r[0]}/${r[1]}/?include=${includeAll()}`);
+  });
+  $('.btn-report-credit-workshop').on('click', function () {
+    let r = reportRange();
+    window.open(`/panel/ventas/creditos/reporte/pdf/taller/${r[0]}/${r[1]}/?include=${includeAll()}`);
   });
 });
 
@@ -270,7 +279,7 @@ $(function () {
       $('input[name="action"]').val('payment');
       $('input[name="dl"]').val(data.dl);
       $('input[name="idCredit"]').val(data.id);
-      $('input[name="client"]').val(data.client.names + ' ' +  data.client.identity + '-' + data.client.ci);
+      $('input[name="client"]').val(data.client.names + ' ' +  data.client.identity + '-' + data.client.ci + (data.workshop ? ' (deuda del taller)' : ''));
       $('input[name="pending"]').val(data.totalDebt);
       $('input[name="pending2"]').val(data.totalDebt);
       $('input[name="pendingBs"]').val(data.totalDebtBs);
